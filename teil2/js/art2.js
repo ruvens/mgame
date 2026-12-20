@@ -152,6 +152,55 @@
     <path d="M2,-172 q11,12 22,0" stroke="#7a2e1e" stroke-width="3.5" fill="#fff" stroke-linecap="round"/>`;
   };
 
+  /* ---------- Michi, Maxis kleiner Bruder: als Wichtel oder als Engelchen ---------- */
+  F.michi = (o = {}) => {
+    const engel = o.kind === 'engel', up = o.pose === 'cheer';
+    const robe = engel ? '#fffaf0' : '#3f9a50', robeD = engel ? '#e6dcc4' : '#2a6e38';
+    const skin = '#f6c9a6';
+    const arm = (sx) => up
+      ? `<path d="M${sx * 22},-104 Q${sx * 40},-124 ${sx * 44},-152" stroke="${robe}" stroke-width="15" fill="none" stroke-linecap="round"/><circle cx="${sx * 45}" cy="-157" r="8" fill="${skin}"/>`
+      : `<path d="M${sx * 22},-104 Q${sx * 34},-84 ${sx * 34},-64" stroke="${robe}" stroke-width="15" fill="none" stroke-linecap="round"/><circle cx="${sx * 34}" cy="-59" r="8" fill="${skin}"/>`;
+    const wings = engel ? `
+      <path d="M-14,-104 C-56,-146 -88,-120 -78,-82 C-64,-90 -52,-86 -40,-94 C-46,-80 -34,-74 -20,-84Z" fill="#fff" stroke="#d8d0bc" stroke-width="2.5"/>
+      <path d="M-30,-104 C-52,-118 -66,-112 -70,-98" stroke="#d8d0bc" stroke-width="2" fill="none"/>
+      <path d="M14,-104 C56,-146 88,-120 78,-82 C64,-90 52,-86 40,-94 C46,-80 34,-74 20,-84Z" fill="#fff" stroke="#d8d0bc" stroke-width="2.5"/>
+      <path d="M30,-104 C52,-118 66,-112 70,-98" stroke="#d8d0bc" stroke-width="2" fill="none"/>` : '';
+    const feet = engel
+      ? `<rect x="-18" y="-40" width="13" height="30" rx="6" fill="${skin}"/><rect x="5" y="-40" width="13" height="30" rx="6" fill="${skin}"/>
+         <ellipse cx="-12" cy="-9" rx="10" ry="5" fill="#e8c9a0"/><ellipse cx="12" cy="-9" rx="10" ry="5" fill="#e8c9a0"/>`
+      : `<rect x="-20" y="-42" width="15" height="34" rx="6" fill="#8a2a2a"/><rect x="5" y="-42" width="15" height="34" rx="6" fill="#8a2a2a"/>
+         <path d="M-28,-14 q0,-10 12,-10 h10 v16 h-18 q-6,0 -4,-6z" fill="#6b3f22"/><path d="M4,-24 h10 q14,0 14,10 q0,6 -6,6 h-18z" fill="#6b3f22"/>`;
+    const body = `
+      ${wings}
+      ${feet}
+      <path d="M-26,-114 Q-42,-66 -40,-34 Q0,-24 40,-34 Q42,-66 26,-114 Q0,-124 -26,-114Z" fill="${robe}"/>
+      <path d="M-26,-114 Q-42,-66 -40,-34 Q-30,-31 -24,-31 Q-28,-70 -14,-118Z" fill="${robeD}" opacity=".6"/>
+      ${engel
+        ? `<path d="M-40,-36 Q0,-26 40,-36" stroke="url(#gGold)" stroke-width="5" fill="none"/><path d="M-18,-116 Q0,-104 18,-116" stroke="url(#gGold)" stroke-width="5" fill="none"/>`
+        : `<rect x="-34" y="-70" width="68" height="9" rx="4" fill="#6b3f22"/><rect x="-6" y="-72" width="12" height="13" rx="3" fill="url(#gGold)"/>
+           <circle cx="0" cy="-96" r="4" fill="#ffe58a"/><circle cx="0" cy="-84" r="4" fill="#ffe58a"/>`}
+      ${arm(-1)}${arm(1)}
+      ${engel && !up ? `<path d="M34,-62 L48,-104" stroke="#c88a12" stroke-width="4" stroke-linecap="round"/><path d="M48,-116 l3.5,7 7.5,1 -5.5,5 1.5,7.5 -7,-3.5 -7,3.5 1.5,-7.5 -5.5,-5 7.5,-1z" fill="#ffd23f" stroke="#c88a12" stroke-width="1.5"/>` : ''}
+      <circle cx="-33" cy="-146" r="7" fill="${skin}"/><circle cx="33" cy="-146" r="7" fill="${skin}"/>
+      <ellipse cx="0" cy="-148" rx="34" ry="35" fill="${skin}"/>
+      ${engel
+        ? `${[[-24, -172], [-12, -180], [2, -183], [16, -180], [27, -171], [-30, -160], [31, -158]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#f2c94c"/>`).join('')}
+           <circle cx="-6" cy="-182" r="4" fill="#fff3b0" opacity=".8"/>`
+        : `<path d="M-30,-160 q8,10 16,2 q6,8 14,0 q8,8 16,0 q8,8 14,-2" fill="#8a5a2e"/>`}
+      <ellipse cx="-11" cy="-147" rx="5" ry="6.5" fill="#2a1c10"/><ellipse cx="11" cy="-147" rx="5" ry="6.5" fill="#2a1c10"/>
+      <circle cx="-9" cy="-149" r="1.8" fill="#fff"/><circle cx="13" cy="-149" r="1.8" fill="#fff"/>
+      <circle cx="-21" cy="-133" r="7" fill="#f28b82" opacity=".6"/><circle cx="21" cy="-133" r="7" fill="#f28b82" opacity=".6"/>
+      <ellipse cx="0" cy="-138" rx="4" ry="3" fill="#e8a888"/>
+      <path d="M-8,-129 q8,9 16,0" stroke="#7a2e1e" stroke-width="3" fill="#fff" stroke-linecap="round"/>
+      ${engel
+        ? `<ellipse cx="0" cy="-200" rx="30" ry="9" fill="#fff6b0" opacity=".5"/><ellipse cx="0" cy="-200" rx="24" ry="7" fill="none" stroke="url(#gGold)" stroke-width="6"/>`
+        : `<path d="M-38,-160 Q-34,-204 -4,-232 Q24,-254 54,-240 Q36,-238 26,-218 Q36,-192 38,-160Z" fill="#d93a3a"/>
+           <path d="M-38,-160 Q-34,-204 -4,-232 Q-14,-200 -18,-160Z" fill="#a52424" opacity=".7"/>
+           <rect x="-42" y="-170" width="84" height="15" rx="7" fill="#fffaf0"/><circle cx="56" cy="-240" r="10" fill="#fffaf0"/>`}`;
+    return `<ellipse cx="0" cy="0" rx="${engel ? 32 : 42}" ry="${engel ? 7 : 9}" fill="#000" opacity="${engel ? .14 : .2}"/>
+      ${engel ? `<g transform="translate(0,-18)">${body}</g>` : body}`;
+  };
+
   /* ---------- Hexe Wanda ---------- */
   F.hexe = (o = {}) => {
     const m = o.mood || 'angry';
@@ -585,7 +634,8 @@
     eren: { bg: '#d4eecb', f: () => F.eren({}), t: 'translate(56,160) scale(.5)' },
     funki: { bg: '#fbe6b8', f: () => F.dragon({ pose: 'cheer' }), t: 'translate(62,132) scale(.62)' },
     mimi: { bg: '#fbd6c8', f: () => F.mimi({}), t: 'translate(56,128) scale(.82)' },
-    blitz: { bg: '#d8e4f6', f: () => F.horse({}), t: 'translate(49,104) scale(.36)' }
+    blitz: { bg: '#d8e4f6', f: () => F.horse({}), t: 'translate(49,104) scale(.36)' },
+    michi: { bg: '#fde2c4', f: () => F.michi({ kind: (window.G && window.G.P && window.G.P.michi) || 'wichtel', pose: 'cheer' }), t: 'translate(60,128) scale(.44)' }
   };
   A.sticker = id => {
     const s = STK[id] || STK.mimi;

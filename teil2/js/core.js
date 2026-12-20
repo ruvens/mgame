@@ -27,16 +27,11 @@ window.G = {};
     TONNE: 'die', MUND: 'der', DRACHE: 'der', KATZE: 'die', APFEL: 'der', KRONE: 'die', BLUME: 'die', RAKETE: 'die', BANANE: 'die', TOMATE: 'die', FROSCH: 'der', SCHWERT: 'das'
   };
   // Lese-Wörter nach Stufe (ohne „sch“, das ist für den Anfang zu schwer)
+  // Maxi lernt gerade erst lesen: nur kurze Wörter, höchstens vier Buchstaben
   G.READ = {
     1: ['EI', 'EIS', 'HUT', 'BUS', 'OMA', 'OPA'],
-    2: ['BALL', 'HAUS', 'MAUS', 'MOND', 'BAUM', 'AUTO', 'HASE', 'ROSE', 'NASE', 'HUND', 'HOSE', 'MUND', 'TOPF', 'KOPF', 'HEXE', 'HUT', 'OMA', 'OPA'],
-    3: ['SONNE', 'TONNE', 'KRONE', 'BLUME', 'APFEL', 'KATZE', 'TOMATE', 'BANANE', 'RAKETE', 'HEXE', 'ROSE', 'HAUS', 'MOND']
-  };
-  G.SYL = {
-    BALL: ['Ball'], HAUS: ['Haus'], MAUS: ['Maus'], MOND: ['Mond'], BAUM: ['Baum'], HUT: ['Hut'], EIS: ['Eis'], FISCH: ['Fisch'], KOPF: ['Kopf'], MUND: ['Mund'], TOPF: ['Topf'], HUND: ['Hund'], BUS: ['Bus'], FROSCH: ['Frosch'], SCHWERT: ['Schwert'],
-    HEXE: ['He', 'xe'], ECHSE: ['Ech', 'se'], HOSE: ['Ho', 'se'], ROSE: ['Ro', 'se'], SONNE: ['Son', 'ne'], NASE: ['Na', 'se'], HASE: ['Ha', 'se'], TONNE: ['Ton', 'ne'],
-    DRACHE: ['Dra', 'che'], KATZE: ['Kat', 'ze'], APFEL: ['Ap', 'fel'], KRONE: ['Kro', 'ne'], BLUME: ['Blu', 'me'], AUTO: ['Au', 'to'], OMA: ['O', 'ma'], OPA: ['O', 'pa'],
-    RAKETE: ['Ra', 'ke', 'te'], BANANE: ['Ba', 'na', 'ne'], TOMATE: ['To', 'ma', 'te']
+    2: ['EIS', 'HUT', 'BUS', 'OMA', 'OPA', 'MUND', 'HAUS', 'MAUS', 'MOND', 'HOSE', 'NASE', 'ROSE'],
+    3: ['BALL', 'HAUS', 'MAUS', 'MOND', 'BAUM', 'AUTO', 'HASE', 'ROSE', 'NASE', 'HUND', 'HOSE', 'MUND', 'TOPF', 'KOPF', 'HEXE']
   };
   G.RHYME = [['HEXE', 'ECHSE'], ['ROSE', 'HOSE'], ['FISCH', 'TISCH'], ['TOPF', 'KOPF'], ['SONNE', 'TONNE'], ['HUND', 'MUND'], ['MAUS', 'HAUS'], ['HASE', 'NASE']];
   G.ZW = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
@@ -70,7 +65,7 @@ window.G = {};
   const DEF = G.DEF = { mic: true, strict: 'loose', voice: true, engine: 'auto', rate: 0.9, len: 1, diff: 'auto', nap: true, letters: 'ABDEFHILMNOPRSTU'.split('') };
   const O = G.O = load('maxi2-opts', DEF);
   G.ST = load('maxi2-stats', {});
-  const PDEF = { intro: false, pet: null, done: {}, items: { helm: ['silber'], sword: ['silber'], shield: ['blau'] }, eq: { helm: 'silber', sword: 'silber', shield: 'blau' }, stickers: [], gems: 0, lv: {}, hist: {}, certs: {}, seen: {}, session: { t0: 0, last: 0 } };
+  const PDEF = { intro: false, pet: null, michi: null, done: {}, items: { helm: ['silber'], sword: ['silber'], shield: ['blau'] }, eq: { helm: 'silber', sword: 'silber', shield: 'blau' }, stickers: [], gems: 0, lv: {}, hist: {}, certs: {}, seen: {}, session: { t0: 0, last: 0 } };
   G.P = load('maxi2-progress', PDEF);
   G.saveP = () => store('maxi2-progress', G.P);
   G.resetP = () => { G.P = structuredClone(PDEF); G.saveP(); store('maxi2-save', null); };
@@ -340,7 +335,7 @@ window.G = {};
   G.pet = () => G.PETS[G.P.pet] || G.PETS.dragon;
   G.petName = () => G.pet().name;
   // Besetzung: Maxi trägt immer seine gewählte Rüstung
-  G.MX = (o = {}) => ['maxi', 430, 615, 1, Object.assign({ eq: G.P.eq }, o), false, 'maxi'];
+  G.MX = (o = {}) => ['maxi', 470, 615, 1, Object.assign({ eq: G.P.eq }, o), false, 'maxi'];
   G.PET = (o = {}) => {
     const p = G.P.pet;
     if (p === 'horse') return [['horse', 200, 618, .7, o, false, 'pet']];
@@ -348,7 +343,10 @@ window.G = {};
     if (p === 'dragon') return [['dragon', 260, 615, .95, o, false, 'pet']];
     return [];
   };
-  G.EREN = (o = {}) => G.S.eren ? [['eren', 590, 618, .92, o, false, 'eren']] : [];
+  G.EREN = (o = {}) => G.S.eren ? [['eren', 620, 618, .92, o, false, 'eren']] : [];
+  // Michi, Maxis kleiner Bruder – als Wichtel oder als Engelchen
+  G.MICHI = (o = {}) => G.P.michi ? [['michi', 345, 642, .8, Object.assign({ kind: G.P.michi }, o), false, 'michi']] : [];
+  G.mi = () => G.P.michi === 'engel' ? 'das Engelchen Michi' : 'der kleine Wichtel Michi';
   G.setScene = (name, cast, opt = {}) => {
     const el = $('scene');
     el.innerHTML = A.scene(name, cast, opt);
@@ -440,12 +438,14 @@ window.G = {};
   const PRAISE = () => [
     'Super gemacht, tapferer Ritter!', 'Richtig! Das hast du toll gemacht!', 'Das stimmt! Du bist ein kluger Ritter!', 'Das ist richtig! Bravo, Maxi!',
     'Richtig! Du bist ritterstark!', 'Das war spitze, Maxi!', 'Ganz genau! Wunderbar!', `Richtig! Da freut sich ${G.petName()} aber!`,
-    'Das hast du klasse gemacht!', 'Richtig! Du bist ein echter Held!', 'Genau richtig! Hurra!', 'Das ist richtig! Dein Schwert funkelt vor Freude!'
+    'Das hast du klasse gemacht!', 'Richtig! Du bist ein echter Held!', 'Genau richtig! Hurra!', 'Das ist richtig! Dein Schwert funkelt vor Freude!',
+    ...(G.P.michi ? ['Richtig! Michi jubelt: Mein großer Bruder ist der Beste!', 'Super! Michi klatscht in die Hände!'] : [])
   ];
   const SOFT = ['Genau, so ist es! Gut aufgepasst!', 'Das ist richtig! Beim nächsten Mal schaffst du es bestimmt allein.', 'Genau! Zusammen klappt es prima.'];
   const COMFORT = () => [
     `Das macht nichts! ${G.petName()} sagt: Schau nochmal genau hin.`, 'Das ist nicht schlimm. Versuch es einfach nochmal!',
-    `Das macht gar nichts. ${G.petName()} kuschelt sich an dich: Wir schaffen das zusammen!`, 'Das war knapp! Probier es nochmal.'
+    `Das macht gar nichts. ${G.petName()} kuschelt sich an dich: Wir schaffen das zusammen!`, 'Das war knapp! Probier es nochmal.',
+    ...(G.P.michi ? ['Das macht nichts! Michi sagt: Du schaffst das, großer Bruder!'] : [])
   ];
   G.praise = () => pick(PRAISE());
   G.comfort = () => { G.anim('pet', 'jump'); return pick(COMFORT()); };
@@ -457,7 +457,7 @@ window.G = {};
     G.sfx('ok');
     G.P.gems++; G.S.gems++; G.saveP();
     flyGem(el || task);
-    G.anim('pet', 'jump'); G.anim('maxi', 'jump');
+    G.anim('pet', 'jump'); G.anim('maxi', 'jump'); G.anim('michi', 'jump');
     G.burst(50, 45);
     task.inert = true;
     let p = praise || (shown ? pick(SOFT) : G.praise());

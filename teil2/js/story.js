@@ -2,7 +2,8 @@
    Knoten: scene, grey, cast, say, next | tasks+base | choices | type (boss, spell, feel, move, item, map, end). */
 {
   const G = window.G, A = window.ART;
-  const { MX, PET, EREN } = G;
+  const { MX, PET, EREN, MICHI } = G;
+  const Mi = () => G.up(G.mi());
   const pn = () => G.petName();
   // Generäle und Kato auf der Bühne
   const GEN = (f, o = {}, x = 880, s = 1, id = 'gen') => [f, x, 622, s, o, false, id];
@@ -13,7 +14,7 @@
     kitten: fig('mimi', {}, '-90 -150 180 160'),
     horse: fig('horse', {}, '-120 -240 300 255')
   }[id]);
-  const all = (o = {}) => [MX(o), ...PET(o.pose ? { pose: o.pose } : {}), ...EREN(o.pose ? { pose: 'cheer' } : {})];
+  const all = (o = {}) => [...PET(o.pose ? { pose: o.pose } : {}), ...MICHI(o.pose ? { pose: 'cheer' } : {}), MX(o), ...EREN(o.pose ? { pose: 'cheer' } : {})];
   const cheer = () => all({ pose: 'cheer' });
 
   // Was die Generäle sagen, wenn ein Zauberfunke sie trifft (gewaltfrei, eher kitzelig)
@@ -47,9 +48,22 @@
         dragon: 'Der kleine Funki freut sich so sehr, dass er ein Feuerwölkchen pustet.',
         kitten: 'Das Kätzchen Mimi schnurrt und reibt sich an deinem Bein.',
         horse: 'Das Pferd Blitz wiehert fröhlich und stampft mit dem Huf.'
-      }[G.P.pet]) + ` ${pn()} hilft dir bei jedem Rätsel. Wenn etwas schwer ist, hat ${pn()} immer einen Tipp für dich.`, next: 'p6'
+      }[G.P.pet]) + ` ${pn()} hilft dir bei jedem Rätsel. Wenn etwas schwer ist, hat ${pn()} immer einen Tipp für dich.`, next: 'pM'
     },
-    p6: { scene: 'castle', grey: true, cast: () => [MX(), ...PET()], say: 'Schau mal, hier ist die Landkarte vom Buchstabenland. Jeder General hat ein eigenes Gebiet. Wohin reitest du zuerst? Tippe auf ein Gebiet!', type: 'map' },
+    pM: {
+      scene: 'meadow', cast: () => [...PET(), MX(), ['michi', 700, 642, .8, { kind: 'wichtel' }, false, 'w'], ['michi', 880, 642, .8, { kind: 'engel' }, false, 'e']],
+      say: 'Da kommt noch jemand angerannt! Das ist Michi, Maxis kleiner Bruder. Michi ruft: Ich will auch mit! Als was soll Michi mitkommen? Als kleiner Wichtel oder als Engelchen?',
+      choices: () => [
+        { label: 'Wichtel', sub: 'findet Verstecktes', art: fig('michi', { kind: 'wichtel' }, '-100 -270 200 290'), michi: 'wichtel', next: 'pM2' },
+        { label: 'Engelchen', sub: 'kann leuchten', art: fig('michi', { kind: 'engel' }, '-100 -270 200 290'), michi: 'engel', next: 'pM2' }]
+    },
+    pM2: {
+      scene: 'meadow', cast: () => [...PET({ pose: 'cheer' }), ...MICHI({ pose: 'cheer' }), MX({ pose: 'cheer' })],
+      say: () => (G.P.michi === 'engel'
+        ? 'Michi bekommt kleine weiße Flügel und einen goldenen Heiligenschein. Als Engelchen kann er ein bisschen schweben und ganz hell leuchten!'
+        : 'Michi setzt seine rote Zipfelmütze auf. Als Wichtel ist er klein und flink und findet alles, was versteckt ist!') + ' Jetzt seid ihr ein richtiges Team.', next: 'p6'
+    },
+    p6: { scene: 'castle', grey: true, cast: () => all(), say: 'Schau mal, hier ist die Landkarte vom Buchstabenland. Jeder General hat ein eigenes Gebiet. Wohin reitest du zuerst? Tippe auf ein Gebiet!', type: 'map' },
 
     /* ================= HEXENWALD ================= */
     h1: { scene: 'hexenwald', grey: true, cast: () => all(), say: 'Willkommen im Hexenwald! Hier hat die Hexe Wanda alle Farben weggezaubert. Alles ist grau. Hör mal, da kichert jemand: Hihihi!', next: 'h2' },
@@ -65,16 +79,16 @@
         { label: 'Glühwürmchen', sub: 'Leucht-Muster', art: A.obj ? A.obj('stern', { color: '#ffe066' }) : A.icon.star, set: { path: 'gluehw' }, next: 'hG' }]
     },
     hP: { scene: 'hexenwald', grey: true, cast: () => all(), say: 'Auf der Pilzbrücke sitzen kleine Reim-Frösche. Sie quaken: Quak! Nur wer reimen und zählen kann, darf hinüber!', tasks: ['rhyme', 'count', 'rhyme'], base: 3, next: 'hPok' },
-    hPok: { type: 'item', kind: 'shield', id: 'regenbogen', scene: 'hexenwald', grey: true, cast: () => cheer(), say: 'Unter dem größten Pilz glitzert etwas. Das ist der Regenbogenschild!', next: 'h4' },
+    hPok: { type: 'item', kind: 'shield', id: 'regenbogen', scene: 'hexenwald', grey: true, cast: () => cheer(), say: () => G.P.michi === 'engel' ? 'Michi schwebt über die Pilze und ruft: Da unten glitzert was! Unter dem größten Pilz liegt der Regenbogenschild!' : 'Michi krabbelt flink unter den größten Pilz und ruft: Da glitzert was! Er findet den Regenbogenschild!', next: 'h4' },
     hG: { scene: 'hexenwald', grey: true, cast: () => all(), say: 'In der Höhle leuchten Glühwürmchen in bunten Mustern. Hilf ihnen, ihr Muster weiter zu leuchten!', tasks: ['pattern', 'sound', 'pattern'], base: 3, next: 'hGok' },
-    hGok: { type: 'item', kind: 'sword', id: 'feuer', scene: 'hexenwald', grey: true, cast: () => cheer(), say: 'Die Glühwürmchen leuchten vor Freude. Ganz hinten in der Höhle liegt das Feuerschwert!', next: 'h4' },
-    h4: { type: 'move', kind: 'schleichen', n: 5, scene: 'hexenwald', grey: true, cast: () => all(), say: 'Psst! Die Hexe darf uns nicht hören. Steh auf und schleich ganz leise auf Zehenspitzen, wie eine Katze. Fünf Schritte!', next: 'h5' },
+    hGok: { type: 'item', kind: 'sword', id: 'feuer', scene: 'hexenwald', grey: true, cast: () => cheer(), say: () => G.P.michi === 'engel' ? 'Die Glühwürmchen leuchten vor Freude, und das Engelchen Michi leuchtet mit. In dem hellen Licht seht ihr ganz hinten in der Höhle das Feuerschwert!' : 'Die Glühwürmchen leuchten vor Freude. Der Wichtel Michi entdeckt in einer Felsspalte das Feuerschwert!', next: 'h4' },
+    h4: { type: 'move', kind: 'schleichen', n: 5, scene: 'hexenwald', grey: true, cast: () => all(), say: 'Psst! Die Hexe darf uns nicht hören. Steh auf und schleich ganz leise auf Zehenspitzen, wie eine Katze. Michi schleicht auch mit. Fünf Schritte!', next: 'h5' },
     h5: {
       scene: 'hexenwald', grey: true, cast: () => [...all(), GEN('hexe', { mood: 'angry' })],
       say: 'Da ist die Hexe Wanda! Sie ruft: Hihihi! Du willst meine Farben? Dann löse meine Rätsel! Maxi, jede Lösung schickt einen Zauberfunken los. Mit genug Funken wird die Hexe wieder lieb.', next: 'hBoss'
     },
     hBoss: {
-      type: 'boss', gen: 'hexe', scene: 'hexenwald', grey: true, tasks: ['rhyme', 'first', 'syl', 'sound', 'find'], base: 5, next: 'hSpell',
+      type: 'boss', gen: 'hexe', scene: 'hexenwald', grey: true, tasks: ['rhyme', 'first', 'say', 'sound', 'find'], base: 5, next: 'hSpell',
       cast: o => [...all(), GEN('hexe', o)],
       mid: () => ({
         say: `Huch! Die Hexe zaubert dicken grauen Nebel. Du kannst kaum noch etwas sehen! Soll ${pn()} den Nebel wegpusten? Oder hältst du deinen Schild hoch?`,
@@ -121,7 +135,7 @@
     oFeel: { type: 'feel', who: 'der kleine Oger', opts: ['froh', 'traurig'], ans: 'traurig', scene: 'ogerhoehle', cast: () => [...all(), GEN('oger', { mood: 'sad' }, 860, .45)], why: 'Er schnieft und lässt den Kopf hängen.', next: 'oKind' },
     oKind: {
       scene: 'ogerhoehle', cast: () => [...all(), GEN('oger', { mood: 'sad' }, 860, .45)],
-      say: 'Was machst du, damit der kleine Oger wieder froh wird? Schenkst du ihm einen Apfel? Oder nimmst du ihn in den Arm und tröstest ihn?',
+      say: () => (G.P.michi ? 'Michi flüstert: Der arme Oger ist ja jetzt noch kleiner als ich! ' : '') + 'Was machst du, damit der kleine Oger wieder froh wird? Schenkst du ihm einen Apfel? Oder nimmst du ihn in den Arm und tröstest ihn?',
       choices: () => [
         { label: 'Apfel schenken', art: A.obj ? A.obj('apfel') : A.icon.heart, set: { kind: 'apfel' }, next: 'oHappy' },
         { label: 'Trösten', art: `<span class="bigIco">${A.icon.heart}</span>`, set: { kind: 'trost' }, next: 'oHappy' }]
@@ -135,7 +149,7 @@
     /* ================= GREIFENBERG ================= */
     g1: { scene: 'greifenberg', grey: true, cast: () => all(), say: 'Hoch oben auf dem Greifenberg wohnt der Greif Gustav. Er hat alle Sterne vom Himmel geholt. Darum ist der Himmel jetzt ganz dunkel und grau.', next: 'g2' },
     g2: { type: 'move', kind: 'gross', n: 3, scene: 'greifenberg', grey: true, cast: () => all(), say: 'Der Berg ist riesig! Mach dich groß wie der Greif: Streck die Arme hoch und stell dich auf die Zehenspitzen. Dreimal!', next: 'g3' },
-    g3: { scene: 'greifenberg', grey: true, cast: () => all(), say: 'Auf dem Weg nach oben liegen Federn. Auf jeder Feder steht ein Rätsel. Klatsch die Silben mit!', tasks: ['syl', 'size', 'syl'], base: 3, next: 'g4' },
+    g3: { scene: 'greifenberg', grey: true, cast: () => all(), say: 'Auf dem Weg nach oben liegen Federn. Auf jeder Feder steht ein Buchstaben-Rätsel. Löse sie, dann geht es weiter!', tasks: ['find', 'size', 'first'], base: 3, next: 'g4' },
     g4: {
       scene: 'greifenberg', grey: true, cast: () => all(),
       say: () => `Über eine tiefe Schlucht führt eine wackelige Hängebrücke. Gehst du über die Brücke? Oder bringt dich ${pn()} hinüber?`,
@@ -149,7 +163,7 @@
     gPok: { type: 'item', kind: 'shield', id: 'rot', scene: 'greifenberg', grey: true, cast: () => cheer(), say: () => `Drüben findet ${pn()} einen roten Schild mit einem goldenen Löwen. Das ist der Löwenschild!`, next: 'g5' },
     g5: { scene: 'greifenberg', grey: true, cast: () => [...all(), GEN('greif', { mood: 'angry' })], say: 'Ganz oben im Nest sitzt der Greif Gustav auf den Sternen. Er krächzt: Kraaah! Die Sterne glitzern so schön. Die gebe ich nicht her! Maxi, jetzt schicken wir Zauberfunken.', next: 'gBoss' },
     gBoss: {
-      type: 'boss', gen: 'greif', scene: 'greifenberg', grey: true, tasks: ['read', 'syl', 'dots', 'pattern', 'find'], base: 5, next: 'gSpell',
+      type: 'boss', gen: 'greif', scene: 'greifenberg', grey: true, tasks: ['read', 'first', 'dots', 'pattern', 'find'], base: 5, next: 'gSpell',
       cast: o => [...all(), GEN('greif', o)],
       mid: () => ({
         say: `Der Greif schlägt mit den Flügeln. Hui, ein starker Wind! Duckst du dich hinter deinen Schild? Oder hält ${pn()} dich fest?`,
@@ -161,7 +175,7 @@
     gSpell: { type: 'spell', phrase: 'Flieg, flieg, sei mein Freund!', words: ['flieg', 'freund', 'fliege', 'sei'], scene: 'greifenberg', grey: true, cast: () => [...all(), GEN('greif', { mood: 'angry' })], say: 'Jetzt der Zauberspruch! Ruf ganz laut: Flieg, flieg, sei mein Freund!', next: 'gWin' },
     gWin: { scene: 'greifenberg', cast: () => [...cheer(), GEN('greif', { mood: 'happy' })], fx: 'stars', say: 'Der Greif Gustav gurrt ganz sanft. Er sagt: Ich war so allein hier oben. Darum wollte ich die Sterne für mich haben. Willst du mein Freund sein?', next: 'gFeel' },
     gFeel: { type: 'feel', who: 'der Greif Gustav', opts: ['froh', 'wuetend'], ans: 'froh', scene: 'greifenberg', cast: () => [...all(), GEN('greif', { mood: 'happy' })], why: 'Er hat einen Freund gefunden und gurrt vor Freude.', next: 'gMove' },
-    gMove: { type: 'move', kind: 'flattern', n: 5, scene: 'greifenberg', cast: () => [...cheer(), GEN('greif', { mood: 'happy' })], say: 'Der Greif will mit dir die Sterne zurück an den Himmel bringen. Flattere mit den Armen wie mit Flügeln. Fünfmal!', next: 'gItem' },
+    gMove: { type: 'move', kind: 'flattern', n: 5, scene: 'greifenberg', cast: () => [...cheer(), GEN('greif', { mood: 'happy' })], say: 'Der Greif will mit dir die Sterne zurück an den Himmel bringen. Flattere mit den Armen wie mit Flügeln. Michi flattert auch mit. Fünfmal!', next: 'gItem' },
     gItem: { type: 'item', kind: 'shield', id: 'feder', scene: 'greifenberg', cast: () => [...cheer(), GEN('greif', { mood: 'happy' })], say: 'Alle Sterne funkeln wieder am Himmel! Der Greif schenkt dir eine seiner goldenen Federn für einen neuen Schild: den Federschild!', next: 'gEnd' },
     gEnd: { type: 'end', camp: 'greif', scene: 'greifenberg', cast: () => [...cheer(), GEN('greif', { mood: 'happy' })], say: 'Der Greif Gustav ist jetzt dein Freund. Er will beim großen Fest über allen fliegen. Der Greifenberg leuchtet wieder!' },
 
@@ -178,7 +192,7 @@
     },
     kF: { scene: 'forest', cast: () => [...all(), ['owl', 760, 330, .9, {}, false, 'owl']], say: 'Im Zauberwald sitzt die kluge Eule Ottilie auf einem Ast. Huhu! Ich habe Rätsel für dich. Löse sie, dann zeige ich dir den Weg!', tasks: ['first', 'find', 'say', 'rhyme'], base: 4, next: 'k3' },
     kR: { scene: 'river', cast: () => [...all(), ['troll', 940, 640, .85, {}, false, 'troll']], say: 'Der Troll Brummbart brummt: Brumm! Nur wer meine Rätsel kennt, darf über meine Brücke!', tasks: ['say', 'first', 'count', 'find'], base: 4, next: 'k3' },
-    k3: { scene: 'tower', cast: () => all(), say: 'Da ist die finstere Burg von Ritter Kato! Das Tor ist mit Wort-Schlössern verschlossen. Lies die Wörter, dann springt es auf!', tasks: ['read', 'sayword', 'read'], base: 3, next: 'k4' },
+    k3: { scene: 'tower', cast: () => all(), say: 'Da ist die finstere Burg von Ritter Kato! Das Tor ist mit Wort-Schlössern verschlossen. Lies die Wörter, dann springt es auf!', tasks: ['read', 'first', 'read'], base: 3, next: 'k4' },
     k4: { scene: 'arena', cast: () => [...all(), KATO()], say: 'Das Tor springt auf! Ritter Kato ruft: Haha! So ein kleiner Ritter? Meinen Zauber brichst du nie! Maxi, jetzt kommt das große Rätsel-Duell. Jede Lösung schickt einen Zauberfunken.', next: 'kBoss' },
     kBoss: {
       type: 'boss', gen: 'kato', scene: 'arena', weapons: true, base: 6, next: 'kWin',
@@ -201,8 +215,8 @@
     kTeach: { scene: 'arena', cast: () => [...all(), KATO({ mood: 'nice', item: 'book' })], say: 'Ihr setzt euch zusammen und spielt ein Lese-Spiel. Lies das Wort, dann ist Kato wieder fröhlich!', tasks: ['read'], base: 1, fixed: true, next: 'kFeast' },
     kBroom: { scene: 'yard', cast: () => [...all(), KATO({ mood: 'nice', item: 'broom' })], say: 'Ritter Kato sagt: Entschuldigung! Dann fegt er den ganzen Burghof blitzblank. Danach fragt er ganz leise: Spielst du jetzt wieder mit mir?', next: 'kFeast' },
     kFeast: {
-      scene: 'feast', cast: () => [MX({ pose: 'cheer' }), ...PET({ pose: 'cheer' }), ['eren', 560, 618, .85, { pose: 'cheer' }, false, 'eren'], ['kato', 1080, 622, .9, { mood: 'nice', item: 'party' }, false, 'gen'], ['hexe', 700, 612, .55, { mood: 'happy' }, false, 'h'], ['oger', 860, 622, .32, { mood: 'happy' }, false, 'o'], ['greif', 960, 330, .5, { mood: 'happy' }, true, 'g']],
-      say: 'Am Abend feiern alle ein riesiges Fest im Buchstabenland! Die Hexe Wanda tanzt, der kleine Oger Olaf futtert Kuchen, der Greif Gustav fliegt Loopings, und Ritter Kato liest allen eine lustige Geschichte vor.', next: 'kGold'
+      scene: 'feast', cast: () => [...PET({ pose: 'cheer' }), ...MICHI({ pose: 'cheer' }), MX({ pose: 'cheer' }), ['eren', 590, 618, .85, { pose: 'cheer' }, false, 'eren'], ['kato', 1080, 622, .9, { mood: 'nice', item: 'party' }, false, 'gen'], ['hexe', 700, 612, .55, { mood: 'happy' }, false, 'h'], ['oger', 860, 622, .32, { mood: 'happy' }, false, 'o'], ['greif', 960, 330, .5, { mood: 'happy' }, true, 'g']],
+      say: () => 'Am Abend feiern alle ein riesiges Fest im Buchstabenland! ' + (G.P.michi ? `${G.P.michi === 'engel' ? 'Das Engelchen Michi lässt Sterne funkeln' : 'Der Wichtel Michi verteilt Kuchen'}, die Hexe Wanda tanzt,` : 'Die Hexe Wanda tanzt,') + ' der kleine Oger Olaf futtert Kuchen, der Greif Gustav fliegt Loopings, und Ritter Kato liest allen eine lustige Geschichte vor.', next: 'kGold'
     },
     kGold: { type: 'item', kind: 'helm', id: 'gold', also: ['sword', 'gold'], scene: 'feast', cast: () => cheer(), say: 'Der König schenkt dir den goldenen Helm und das goldene Schwert. Du bist der tapferste Ritter im ganzen Land!', next: 'kEnd' },
     kEnd: { type: 'end', camp: 'kato', scene: 'feast', cast: () => cheer(), say: 'Hurra! Das ganze Buchstabenland ist wieder bunt, und alle sind Freunde. Ritter Maxi, du hast es geschafft!' }

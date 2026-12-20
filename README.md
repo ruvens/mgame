@@ -13,4 +13,4 @@ Starten: `index.html` im Browser öffnen (am besten Chrome oder Edge – dort fu
 Im Elternbereich (Zahnrad) lassen sich die Buchstaben, die Rundenlänge, Mikrofon und Vorlesestimme einstellen.
 
 **Teil 2: Die Generäle** liegt im Ordner `teil2/` (eigener Spielstand): Landkarte mit Hexenwald, Ogerhöhle und Greifenberg,
-Rüstkammer, Sticker-Album und Rätsel zu Zahlen, Mustern, Silben und Reimen.
+Rüstkammer, Sticker-Album und Rätsel zu Buchstaben, Zahlen, Mustern und Reimen. Der kleine Bruder Michi ist als Wichtel oder Engelchen dabei.

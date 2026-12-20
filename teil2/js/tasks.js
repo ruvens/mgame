@@ -9,11 +9,11 @@
   const CAT = G.CAT = {
     say: 'buchstaben', find: 'buchstaben', first: 'buchstaben',
     read: 'woerter', sayword: 'woerter',
-    syl: 'laute', rhyme: 'laute', sound: 'laute',
+    rhyme: 'laute', sound: 'laute',
     count: 'zahlen', add: 'zahlen', sub: 'zahlen', compare: 'zahlen', dots: 'zahlen',
     pattern: 'logik', shapes: 'logik', size: 'logik', diff: 'logik'
   };
-  G.CATNAME = { buchstaben: 'Buchstaben', woerter: 'Wörter lesen', laute: 'Silben und Reime', zahlen: 'Zahlen', logik: 'Muster und Formen' };
+  G.CATNAME = { buchstaben: 'Buchstaben', woerter: 'Wörter lesen', laute: 'Reime und Anlaute', zahlen: 'Zahlen', logik: 'Muster und Formen' };
 
   /* ---------- Bausteine ---------- */
   const pic = w => !!A.I[w];
@@ -184,38 +184,8 @@
   });
 
   /* =========================================================
-     LAUTE: Silben klatschen, Reime, Anlaute
+     LAUTE: Reime, Anlaute
      ========================================================= */
-  T.syl = my => {
-    const lv = G.lv('laute');
-    const n = { 1: [1, 2], 2: [1, 2, 3], 3: [2, 3] }[lv];
-    const list = Object.keys(G.SYL).filter(w => pic(w) && n.includes(G.SYL[w].length));
-    const W = fresh(list), syl = G.SYL[W], k = syl.length;
-    const sylText = syl.join(' – ');
-    const clapLine = `Klatsch mit: ${syl.join(', ')}.`;
-    let p;
-    const clap = async () => {
-      const parts = [...task.querySelectorAll('.syl i')];
-      say(clapLine, false);
-      await wait(900 / G.O.rate);
-      for (let i = 0; i < parts.length; i++) {
-        if (my !== G.gen) return;
-        parts.forEach(x => x.classList.remove('lit')); parts[i].classList.add('lit'); G.sfx('pop');
-        await wait(650 / G.O.rate);
-      }
-      parts.forEach(x => x.classList.remove('lit'));
-    };
-    p = G.quiz({
-      my, cat: 'laute', prompt: `Das ist ${ART_DE[W]} ${cap(W)}. Klatsch mit und zähl: Wie viele Silben hat ${cap(W)}?`,
-      top: `<div class="sylRow"><div class="pic big">${A.word(W)}</div><button class="btn clapBtn" data-clap>${A.icon.clap}<span class="syl">${syl.map(s => `<i>${s}</i>`).join('')}</span></button></div>`,
-      opts: [1, 2, 3].map(x => ({ v: x, label: `${x}`, html: `<span class="claps">${A.icon.clap.repeat(x)}</span><b class="num s">${x}</b>` })), ans: k, cls: 'wide',
-      tip: `Drück auf die Hände. Ich klatsche dir ${cap(W)} vor.`, tipFx: clap,
-      solve: `${cap(W)} hat ${k === 1 ? 'eine Silbe' : ZW[k] + ' Silben'}: ${sylText}.`
-    });
-    task.querySelector('[data-clap]').onclick = clap;
-    return p;
-  };
-
   T.rhyme = my => {
     const pairs = G.RHYME.filter(([a, b]) => pic(a) && pic(b));
     const [a, b] = fresh(pairs.map(p => p.join('|'))).split('|');

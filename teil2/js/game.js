@@ -6,9 +6,9 @@
   const ITEM_ART = { helm: 'der', sword: 'das', shield: 'der' };
   const ITEM_ACC = { helm: 'den', sword: 'das', shield: 'den' };
   const KIND_NAME = { helm: 'Helme', sword: 'Schwerter', shield: 'Schilde' };
-  const STICKERS = ['funki', 'mimi', 'blitz', 'eren', 'hexe', 'oger', 'greif', 'kato'];
-  const STICKER_NAME = { funki: 'Drache Funki', mimi: 'Kätzchen Mimi', blitz: 'Pferd Blitz', eren: 'Ritter Eren', hexe: 'Hexe Wanda', oger: 'Oger Olaf', greif: 'Greif Gustav', kato: 'Ritter Kato' };
-  const STICKER_SAY = { funki: 'der Drache Funki', mimi: 'das Kätzchen Mimi', blitz: 'das Pferd Blitz', eren: 'Ritter Eren', hexe: 'die Hexe Wanda', oger: 'der Oger Olaf', greif: 'der Greif Gustav', kato: 'Ritter Kato' };
+  const STICKERS = ['funki', 'mimi', 'blitz', 'michi', 'eren', 'hexe', 'oger', 'greif', 'kato'];
+  const STICKER_NAME = { michi: 'Michi', funki: 'Drache Funki', mimi: 'Kätzchen Mimi', blitz: 'Pferd Blitz', eren: 'Ritter Eren', hexe: 'Hexe Wanda', oger: 'Oger Olaf', greif: 'Greif Gustav', kato: 'Ritter Kato' };
+  const STICKER_SAY = { michi: 'dein kleiner Bruder Michi', funki: 'der Drache Funki', mimi: 'das Kätzchen Mimi', blitz: 'das Pferd Blitz', eren: 'Ritter Eren', hexe: 'die Hexe Wanda', oger: 'der Oger Olaf', greif: 'der Greif Gustav', kato: 'Ritter Kato' };
   const FEEL = { froh: 'fröhlich', traurig: 'traurig', wuetend: 'wütend', ueberrascht: 'überrascht' };
   const ORDER = ['hexe', 'oger', 'greif', 'kato'];
   // der Hexenwald / zum Hexenwald / im Hexenwald
@@ -44,8 +44,8 @@
 
   function nap() {
     G.gen++; stopListen();
-    $('napArt').innerHTML = A.scene('schlafzimmer', [['sleep', 600, 650, 1.35, {}, false, 'sleep'], ...G.PET().map(p => (p[1] = 230, p[2] = 650, p))]);
-    const t = `Puh, so ein großes Abenteuer macht müde. Ritter Maxi und ${G.petName()} schlafen jetzt ein bisschen. Du warst heute ganz toll! Mach auch eine Pause, trink etwas, und spiel draußen. Später geht das Abenteuer weiter.`;
+    $('napArt').innerHTML = A.scene('schlafzimmer', [['sleep', 600, 650, 1.35, {}, false, 'sleep'], ...G.PET().map(p => (p[1] = 230, p[2] = 650, p)), ...G.MICHI().map(p => (p[1] = 960, p[2] = 650, p[3] = .75, p))]);
+    const t = `Puh, so ein großes Abenteuer macht müde. Ritter Maxi${G.P.michi ? ', Michi' : ''} und ${G.petName()} schlafen jetzt ein bisschen. Du warst heute ganz toll! Mach auch eine Pause, trink etwas, und spiel draußen. Später geht das Abenteuer weiter.`;
     $('napTxt').textContent = t;
     showOnly('nap'); sfx('snore'); say(t);
   }
@@ -97,6 +97,7 @@
       const c = await G.choose(n.choices());
       if (my !== G.gen) return;
       if (c.pet) { G.P.pet = c.pet; addSticker(G.PETS[c.pet].st); G.saveP(); }
+      if (c.michi) { G.P.michi = c.michi; addSticker('michi'); G.saveP(); }
       if (c.set) Object.assign(S.choice, c.set);
       return go(c.next);
     }
@@ -252,7 +253,7 @@
     const camp = n.camp;
     G.P.done[camp] = true;
     addSticker(camp);
-    G.P.certs[camp] = { date: Date.now(), gems: G.S.gems, choice: G.S.choice, found: G.S.found, pet: G.P.pet };
+    G.P.certs[camp] = { date: Date.now(), gems: G.S.gems, choice: G.S.choice, found: G.S.found, pet: G.P.pet, michi: G.P.michi };
     G.saveP();
     sfx('fanfare');
     await G.button('Zur Urkunde', 'gold big', A.icon.star); if (my !== G.gen) return;
@@ -270,13 +271,14 @@
       greif: [ch.path === 'bruecke' ? 'Du bist über die Hängebrücke gegangen.' : `${pet} hat dich über die Schlucht gebracht.`, mid, 'Der Greif Gustav hat die Sterne zurückgebracht.'],
       kato: [ch.path === 'forest' ? 'Du hast die Rätsel der klugen Eule gelöst.' : 'Du bist über die Brücke vom Troll gekommen.', mid, ch.ending === 'friend' ? 'Du hast Ritter Kato zum Spielen eingeladen.' : 'Ritter Kato hat den Burghof gefegt.', 'Alle feiern zusammen ein großes Fest.']
     }[camp];
-    return [...L, ...items].filter(Boolean);
+    const mi = c.michi ? `Dein kleiner Bruder Michi war als ${c.michi === 'engel' ? 'Engelchen' : 'Wichtel'} dabei.` : '';
+    return [...L, mi, ...items].filter(Boolean);
   }
   const CERT_ART = {
-    hexe: () => A.scene('hexenwald', [G.MX({ pose: 'cheer' }), ...G.PET({ pose: 'cheer' }), ['hexe', 860, 622, 1, { mood: 'happy' }, false, 'g']]),
-    oger: () => A.scene('ogerhoehle', [G.MX({ pose: 'cheer' }), ...G.PET({ pose: 'cheer' }), ['eren', 620, 618, .9, { pose: 'cheer' }, false, 'e'], ['oger', 860, 622, .45, { mood: 'happy' }, false, 'g']]),
-    greif: () => A.scene('greifenberg', [G.MX({ pose: 'cheer' }), ...G.PET({ pose: 'cheer' }), ['greif', 880, 622, 1, { mood: 'happy' }, false, 'g']]),
-    kato: () => A.scene('feast', [G.MX({ pose: 'cheer' }), ...G.PET({ pose: 'cheer' }), ['kato', 880, 622, 1, { mood: 'nice', item: 'party' }, false, 'g']])
+    hexe: () => A.scene('hexenwald', [...G.PET({ pose: 'cheer' }), ...G.MICHI({ pose: 'cheer' }), G.MX({ pose: 'cheer' }), ['hexe', 860, 622, 1, { mood: 'happy' }, false, 'g']]),
+    oger: () => A.scene('ogerhoehle', [...G.PET({ pose: 'cheer' }), ...G.MICHI({ pose: 'cheer' }), G.MX({ pose: 'cheer' }), ['eren', 620, 618, .9, { pose: 'cheer' }, false, 'e'], ['oger', 860, 622, .45, { mood: 'happy' }, false, 'g']]),
+    greif: () => A.scene('greifenberg', [...G.PET({ pose: 'cheer' }), ...G.MICHI({ pose: 'cheer' }), G.MX({ pose: 'cheer' }), ['greif', 880, 622, 1, { mood: 'happy' }, false, 'g']]),
+    kato: () => A.scene('feast', [...G.PET({ pose: 'cheer' }), ...G.MICHI({ pose: 'cheer' }), G.MX({ pose: 'cheer' }), ['kato', 880, 622, 1, { mood: 'nice', item: 'party' }, false, 'g']])
   };
   function cert(camp, fresh) {
     G.gen++; stopListen();
@@ -313,6 +315,8 @@
     return n ? `Super! Wohin reitest du jetzt? Der leuchtende Schild zeigt dir den Weg ${RA[nx][1]} ${G.REGIONS[nx]}.` : 'Wohin reitest du zuerst? Der leuchtende Schild zeigt dir den Weg zum Hexenwald. Tippe darauf!';
   }
   function showMap() {
+    // Spielstand von vorher ohne Michi: Michi kommt jetzt dazu
+    if (G.P.intro && !G.P.michi) { hideAll(); G.S = G.fresh('prolog', 'pM'); G.save(); G.resetScene(); return run('pM'); }
     G.gen++; stopListen(); stopSpeech();
     const st = { done: G.P.done, unlocked: { kato: allGenerals() } };
     $('mapArt').innerHTML = A.map(st);
@@ -416,7 +420,7 @@
   }
   function showStart() {
     G.gen++; stopSpeech(); stopListen();
-    $('startArt').innerHTML = A.scene('castle', [['maxi', 330, 615, 1.05, { pose: 'attack', eq: G.P.eq }, false, 'm'], ['kato', 900, 622, 1, {}, false, 'k'], ['hexe', 1080, 600, .55, { mood: 'angry' }, true, 'h'], ['greif', 760, 300, .45, { mood: 'angry' }, false, 'g']]);
+    $('startArt').innerHTML = A.scene('castle', [...G.MICHI().map(p => (p[1] = 190, p)), ['maxi', 330, 615, 1.05, { pose: 'attack', eq: G.P.eq }, false, 'm'], ['kato', 900, 622, 1, {}, false, 'k'], ['hexe', 1080, 600, .55, { mood: 'angry' }, true, 'h'], ['greif', 760, 300, .45, { mood: 'angry' }, false, 'g']]);
     $('bStart').innerHTML = `${A.icon.play} ${playLabel()}`;
     showOnly('start');
   }
@@ -494,7 +498,7 @@
 
   /* ---------- Testhilfe ---------- */
   window.maxiDebug = {
-    go: (id, set = {}, pset = {}) => { hideAll(); Object.assign(G.P, { pet: G.P.pet || 'dragon', intro: true }, pset); const camp = Object.keys(G.CAMP).find(c => id[0] === G.CAMP[c][0]) || 'hexe'; G.S = Object.assign(G.fresh(camp, id), set); G.resetScene(); go(id); },
+    go: (id, set = {}, pset = {}) => { hideAll(); Object.assign(G.P, { pet: G.P.pet || 'dragon', michi: G.P.michi || 'wichtel', intro: true }, pset); const camp = Object.keys(G.CAMP).find(c => id[0] === G.CAMP[c][0]) || 'hexe'; G.S = Object.assign(G.fresh(camp, id), set); G.resetScene(); go(id); },
     map: pset => { Object.assign(G.P, pset || {}); showMap(); }, armory: showArmory, album: showAlbum, nap, cert: c => cert(c, false), start: showStart
   };
 

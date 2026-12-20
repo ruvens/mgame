@@ -132,14 +132,6 @@ body.tasking #stage{max-height:36vh}
 .frame.big svg{width:clamp(150px,40vw,230px);height:auto}
 .faces .card svg{width:clamp(80px,min(22vw,14vh),120px)}
 .wide .card{min-width:110px}
-.claps{display:flex;gap:2px}
-.claps svg{width:34px!important;height:34px!important}
-.sylRow{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center}
-.clapBtn{flex-direction:column;min-height:auto;padding:10px 16px;background:var(--gold);color:var(--ink)}
-.clapBtn svg{width:54px;height:54px}
-.syl{display:flex;gap:6px;font-size:22px}
-.syl i{font-style:normal;padding:2px 8px;border-radius:10px;background:#fff8}
-.syl i.lit{background:var(--red);color:#fff;transform:scale(1.2)}
 .pic small{margin-top:-4px}
 
 /* Zählen */
