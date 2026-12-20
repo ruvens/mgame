@@ -14,3 +14,7 @@ Im Elternbereich (Zahnrad) lassen sich die Buchstaben, die Rundenlänge, Mikrofo
 
 **Teil 2: Die Generäle** liegt im Ordner `teil2/` (eigener Spielstand): Landkarte mit Hexenwald, Ogerhöhle und Greifenberg,
 Rüstkammer, Sticker-Album und Rätsel zu Buchstaben, Zahlen, Mustern und Reimen. Der kleine Bruder Michi ist als Wichtel oder Engelchen dabei.
+
+**Teil 3: Der Babadook und der Immer-was-los-Zauber** liegt im Ordner `teil3/` (eigener Spielstand): Reise ins Perlenmeer,
+in den Eisfjord und nach Rompolis, Mathe bis 100, neue Lese-Spiele und Puzzles, Goldtaler und ein Schmied, Ritterin Anni
+und ein Finale mit einer echten Langeweile-Pause.
