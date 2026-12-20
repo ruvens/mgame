@@ -14,7 +14,7 @@ Mathe: Plus, Minus und Malaufgaben bis 100 mit Zehnerstangen, Hunderterfeld, Zah
 Lesen: Buchstaben-Fischen, Flaschenpost, Runen-Code, Groß- und Kleinbuchstaben, Wort-Zauber, Endlaute, Bild-Sätze.
 Puzzles: Formen legen, Mosaik, Spiegelbild, Schatten, Labyrinth, Bildgeschichten, Was gehört nicht dazu, Memory,
 Bilder-Sudoku, Farben-Codeschloss. Dazu Quizfragen, Goldtaler mit kleiner (abschaltbarer) Strafe, ein Schmied in der
-Rüstkammer mit Umhängen, Sticker-Album, Bewegungspausen, Zaubersprüche, Gefühle und Ritter-Urkunden.
+Rüstkammer mit Umhängen, Sticker-Album, Zaubersprüche, Gefühle und Ritter-Urkunden.
 
 Starten: `index.html` im Browser öffnen. Eigener Spielstand, unabhängig von Teil 1 und Teil 2.
 

@@ -484,7 +484,7 @@ window.G = {};
   G.helper = cat => (G.P.anni && MATH.includes(cat)) ? 'Anni' : G.petName();
 
   /* ---------- Goldtaler: gewinnen, verlieren, zurückbekommen ----------
-     Richtig beim 1. Versuch: 2 Taler, beim 2.: 1 Taler. Falsch oder wildes Tippen: 1 Taler weg,
+     Richtig beim 1. Versuch: 2 Taler, beim 2.: 1 Taler. Falsche Antwort: 1 Taler weg,
      aber höchstens 2 pro Aufgabe und nie unter 0. Drei richtige hintereinander bringen einen verlorenen zurück. */
   G.taskLoss = 0;
   G.addCoins = (n, el) => {
@@ -501,14 +501,6 @@ window.G = {};
     f.style.left = (r.left + 4) + 'px'; f.style.top = (r.top + 4) + 'px';
     document.body.appendChild(f); setTimeout(() => f.remove(), 1900);
   }
-  // die freche Kicher-Elster vom Babadook schnappt sich einen Taler
-  function magpie() {
-    const r = $('purse').getBoundingClientRect();
-    const f = document.createElement('div'); f.className = 'magpie';
-    f.innerHTML = A.F.elster ? A.figure('elster', {}, '-90 -130 180 140') : coinIco();
-    f.style.top = Math.max(0, r.top - 10) + 'px'; f.style.setProperty('--x', (r.left + r.width / 2) + 'px');
-    document.body.appendChild(f); setTimeout(() => f.remove(), 2300);
-  }
   // Ausrüstung, die im Bosskampf einen Taler schützt
   const GUARD = { meer: 'muschel', wiking: 'runen', rom: 'roemer' };
   G.lose = (why = 'wrong') => {
@@ -521,36 +513,13 @@ window.G = {};
     }
     G.P.coins--; G.P.lost++; G.P.streak = 0; G.taskLoss++; G.saveP();
     sfx('plumps');
-    if (why === 'wild') magpie(); else coinFall('Plumps!');
+    coinFall('Plumps!');
     setTimeout(G.hud, 400);
     return true;
   };
 
-  /* ---------- Langsam! Wildes Tippen bremsen ----------
-     3 Tipper in 1,5 Sekunden oder Tippen, während die Frage noch vorgelesen wird. */
-  let taps = [], lockUntil = 0;
-  G.reading = false;   // wird während des ersten Vorlesens einer Aufgabe gesetzt
-  const ANS = '.card, .ans';
-  task.addEventListener('click', e => {
-    const el = e.target.closest(ANS);
-    if (!el || task.inert) return;
-    const now = Date.now();
-    if (now < lockUntil) { e.stopPropagation(); e.preventDefault(); return; }
-    taps = taps.filter(t => now - t < 1500); taps.push(now);
-    const wild = taps.length >= 3 || (G.reading && G.isSpeaking());
-    if (!wild) return;
-    e.stopPropagation(); e.preventDefault();
-    taps = []; lockUntil = now + 3000;
-    G.lose('wild');
-    task.classList.add('slow');
-    const hg = document.createElement('div'); hg.className = 'slowGlass'; hg.innerHTML = A.icon.hourglass || '⏳';
-    task.appendChild(hg);
-    setTimeout(() => { task.classList.remove('slow'); hg.remove(); }, 3000);
-    G.anim('pet', 'jump');
-    const t = `${G.petName()} sagt: Langsam! Erst zuhören, dann überlegen, dann tippen.`;
-    G.reading = false; setText(t); say(t, false);
-  }, true);
-  // Vorlesen einer neuen Aufgabe: solange gilt Tippen als „zu früh“
+  G.reading = false;
+  // Vorlesen einer neuen Aufgabe
   G.ask = (prompt) => {
     G.reading = true;
     const p = say(prompt);

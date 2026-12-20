@@ -67,7 +67,7 @@
     },
     pCoin: {
       scene: 'meadow', cast: () => all(), extra: () => '',
-      say: () => `Neu auf dieser Reise sind Goldtaler! Löst du ein Rätsel gleich beim ersten Mal, bekommst du zwei Taler. Beim zweiten Mal einen. Aber Achtung: Die freche Kicher-Elster vom Babadook passt auf. Wer wild herumtippt, dem schnappt sie einen Taler weg! Darum gilt: Erst zuhören, dann überlegen, dann tippen.`, next: 'p6'
+      say: () => `Neu auf dieser Reise sind Goldtaler! Löst du ein Rätsel gleich beim ersten Mal, bekommst du zwei Taler. Beim zweiten Mal einen. Und bei einer falschen Antwort rollt ein Taler weg. Plumps! Aber keine Sorge: Wenn du dreimal hintereinander richtig rätst, kommt er zurück.`, next: 'p6'
     },
     p6: { scene: 'castle', grey: true, cast: () => all(), say: 'Schau, das ist die Landkarte. Drei Länder warten auf dich: das Perlenmeer, der Eisfjord und die Säulenstadt Rompolis. In jedem Land liegt ein Stück vom Fantasie-Stern. Los geht es am Perlenmeer!', type: 'map' },
 
@@ -83,7 +83,7 @@
         { label: 'Leuchtgrotte', sub: engel() ? 'Michi leuchtet' : 'Michi kennt eine Abkürzung', art: fig('michi', { kind: G.P.michi || 'wichtel' }, '-100 -270 200 290'), set: { path: 'grotte' }, next: 'mG' }]
     },
     mK: { scene: 'perlenmeer', grey: true, cast: () => [...all(), FIPS({ mood: 'happy' }, 960, 520)], say: 'Hui, Fips saust mit dir durch den Korallenwald! An jeder Koralle hängt ein Rätsel. Und welcher Schatten gehört zu welchem Meerestier?', tasks: ['shadow', 'minus', 'quiz'], base: 3, next: 'mKok' },
-    mKok: { type: 'item', kind: 'sword', id: 'koralle', scene: 'perlenmeer', grey: true, cast: () => [...cheer(), FIPS({ mood: 'happy' })], say: 'Zwischen den Korallen glitzert etwas Rosarotes. Das ist das Korallenschwert!', next: 'm5' },
+    mKok: { type: 'item', kind: 'sword', id: 'koralle', scene: 'perlenmeer', grey: true, cast: () => [...cheer(), FIPS({ mood: 'happy' })], say: 'Zwischen den Korallen glitzert etwas Rosarotes. Das ist das Korallenschwert!', next: 'm6' },
     mG: {
       scene: 'grotte', cast: () => all(),
       say: () => engel()
@@ -91,8 +91,7 @@
         : 'In der Grotte ist es dunkel. Der Wichtel Michi flüstert: Ich kenne eine Abkürzung! Führe Fips durch das Labyrinth.',
       tasks: () => engel() ? ['maze', 'missing', 'maze'] : ['maze', 'missing'], base: () => engel() ? 3 : 2, next: 'mGok'
     },
-    mGok: { type: 'chest', coins: 6, scene: 'grotte', cast: () => cheer(), say: 'Am Ende der Grotte steht eine alte Schatzkiste. Tippe darauf und mach sie auf!', next: 'm5' },
-    m5: { type: 'move', kind: 'schwimmen', n: 5, scene: 'perlenmeer', grey: true, cast: () => all(), say: 'Jetzt schwimmen wir wie die Fische zu Kunibert! Steh auf und mach große Schwimmbewegungen mit den Armen. Fünfmal!', next: 'm6' },
+    mGok: { type: 'chest', coins: 6, scene: 'grotte', cast: () => cheer(), say: 'Am Ende der Grotte steht eine alte Schatzkiste. Tippe darauf und mach sie auf!', next: 'm6' },
     m6: { scene: 'perlenmeer', grey: true, cast: () => [...all(), BOSS('kunibert', { mood: 'juggle' })], say: 'Da ist Krake Kunibert! Er jongliert ohne Pause mit Muscheln, mit allen acht Armen. Er weint: Ich bin so müde, aber ich kann nicht aufhören! Maxi, jede Lösung schickt einen Zauberfunken. Dann wird Kunibert ruhiger.', next: 'mBoss' },
     mBoss: {
       type: 'boss', gen: 'kunibert', scene: 'perlenmeer', grey: true, tasks: ['plus', 'fish', 'minus', 'odd', 'missing', 'quiz'], base: 5, next: 'mSpell',
@@ -118,8 +117,7 @@
     mEnd: { type: 'end', camp: 'meer', scene: 'strand', cast: () => [...cheer(), FIPSB({ mood: 'happy' })], say: 'Das Perlenmeer leuchtet wieder, und Anni ist jetzt eure Freundin. Ihr Schiff bringt euch zum nächsten Land!' },
 
     /* ================= EISFJORD ================= */
-    w1: { scene: 'eisfjord', grey: true, cast: () => [...all(), ['ship', 960, 600, .5, {}, false, 'ship']], say: 'Mit Annis Schiff segelt ihr in den kalten Norden. Es schneit! Brrr. Der Wind ist eingeschlafen, also müssen alle rudern.', next: 'w2' },
-    w2: { type: 'move', kind: 'rudern', n: 10, scene: 'eisfjord', grey: true, cast: () => all(), say: 'Rudere mit! Zehnmal ganz kräftig. Anni zählt mit!', next: 'w3' },
+    w1: { scene: 'eisfjord', grey: true, cast: () => [...all(), ['ship', 960, 600, .5, {}, false, 'ship']], say: 'Mit Annis Schiff segelt ihr in den kalten Norden. Es schneit! Brrr. Anni steht am Steuer und zählt die Schneeflocken.', next: 'w3' },
     w3: { scene: 'eisfjord', grey: true, cast: () => all(), say: 'Da oben steht der Wikingerpalast. Es poltert und singt ohne Ende. Aber die Tür ist mit Runen verschlossen! Knacke den Geheimcode.', tasks: ['rune', 'plus', 'rune'], base: 3, next: 'w4' },
     w4: { scene: 'halle', grey: true, cast: () => [...all(), BOSS('harald', { mood: 'party' }), ['viking', 1110, 630, .7, { c: '#3f6fc6' }, true, 'v1']], say: 'Im Palast feiern König Harald Hornbart und seine Wikinger. Wegen des Zaubers müssen sie Tag und Nacht feiern und singen. Darum ist das Nordlicht am Himmel erloschen.', next: 'w5' },
     w5: { scene: 'halle', grey: true, fx: 'dance', cast: () => [...all(), BOSS('harald', { mood: 'party' })], say: 'Oh nein! Ritter Eren hört die laute Musik und tanzt plötzlich mit. Er kann nicht mehr aufhören! Eren ist selbst verzaubert. Maxi und Anni müssen ihn mit Rätseln befreien.', tasks: ['mal', 'upper', 'waage'], base: 3, next: 'w6' },
@@ -133,10 +131,9 @@
         { label: 'Schiff bauen', sub: 'aus Formen', art: A.word('SCHIFF') || A.icon.star, set: { path: 'schiff' }, next: 'wB' }]
     },
     wS: { scene: 'eisfjord', grey: true, cast: () => all(), say: 'Im Schnee sind Schätze vergraben. Für jeden Schatz gibt es ein Rätsel!', tasks: ['zehner', 'diff', 'quiz'], base: 3, next: 'wSok' },
-    wSok: { type: 'item', kind: 'sword', id: 'eis', scene: 'eisfjord', grey: true, cast: () => cheer(), say: () => engel() ? 'Das Engelchen Michi leuchtet über den Schnee, und da funkelt es: das Eisschwert!' : 'Der Wichtel Michi buddelt flink im Schnee und ruft: Ich hab was! Das Eisschwert!', next: 'w8' },
+    wSok: { type: 'item', kind: 'sword', id: 'eis', scene: 'eisfjord', grey: true, cast: () => cheer(), say: () => engel() ? 'Das Engelchen Michi leuchtet über den Schnee, und da funkelt es: das Eisschwert!' : 'Der Wichtel Michi buddelt flink im Schnee und ruft: Ich hab was! Das Eisschwert!', next: 'w9' },
     wB: { scene: 'eisfjord', grey: true, cast: () => all(), say: 'Lege das Schiff aus Formen. Die Wikinger staunen!', tasks: ['build', 'mal', 'build'], base: 3, next: 'wBok' },
-    wBok: { type: 'chest', coins: 6, scene: 'eisfjord', grey: true, cast: () => cheer(), say: 'König Haralds Wikinger bringen dir eine Schatzkiste aus dem Schnee. Tippe darauf!', next: 'w8' },
-    w8: { type: 'move', kind: 'stampfen', n: 4, scene: 'halle', grey: true, cast: () => all(), say: 'Jetzt zu König Harald! Stampf wie ein Wikinger: viermal ganz fest. Bumm, bumm, bumm, bumm!', next: 'w9' },
+    wBok: { type: 'chest', coins: 6, scene: 'eisfjord', grey: true, cast: () => cheer(), say: 'König Haralds Wikinger bringen dir eine Schatzkiste aus dem Schnee. Tippe darauf!', next: 'w9' },
     w9: { scene: 'halle', grey: true, cast: () => [...all(), BOSS('harald', { mood: 'party' })], say: 'König Harald singt: Hoho! Wer mitfeiern will, muss meine Rätsel lösen! Maxi, jede Lösung schickt einen Zauberfunken.', next: 'wBoss' },
     wBoss: {
       type: 'boss', gen: 'harald', scene: 'halle', grey: true, tasks: ['plus', 'minus', 'mal', 'memory', 'rune', 'quiz'], base: 5, next: 'wSpell',
@@ -158,8 +155,7 @@
     r1: { scene: 'rompolis', grey: true, cast: () => all(), say: 'Willkommen in der Säulenstadt Rompolis! Hier gibt es weiße Säulen, Springbrunnen und bunte Mosaike. Aber alles ist kaputt und grau. Aus der Arena hört man: Wagenrennen, Wagenrennen, ohne Pause!', next: 'r2' },
     r2: { scene: 'rompolis', grey: true, cast: () => all(), say: 'Das Stadttor ist mit römischen Zahlen beschriftet. Nur wer sie lesen kann, kommt hinein!', tasks: ['roman', 'coins', 'roman'], base: 3, next: 'r3' },
     r3: { scene: 'rompolis', grey: true, cast: () => [...all(), KATO({})], fx: 'fog', say: 'Im Nebel steht eine Gestalt in dunkler Rüstung. Ist das etwa Ritter Kato? Ist er wieder böse geworden?', next: 'r4' },
-    r4: { scene: 'rompolis', grey: true, cast: () => [...all(), KATO({ mood: 'nice', item: 'book' })], sticker: 'kato', say: 'Nein! Kato lächelt: Ich habe den Babadook ausspioniert. Hier ist die Karte zu seinem Schattenturm. Ich bin jetzt euer Freund, und Freunde helfen sich!', next: 'r5' },
-    r5: { type: 'move', kind: 'galoppieren', n: 6, scene: 'rompolis', grey: true, cast: () => all(), say: 'Zur Arena! Galoppier wie ein Wagenlenker auf der Stelle. Sechsmal!', next: 'r6' },
+    r4: { scene: 'rompolis', grey: true, cast: () => [...all(), KATO({ mood: 'nice', item: 'book' })], sticker: 'kato', say: 'Nein! Kato lächelt: Ich habe den Babadook ausspioniert. Hier ist die Karte zu seinem Schattenturm. Ich bin jetzt euer Freund, und Freunde helfen sich!', next: 'r6' },
     r6: {
       scene: 'rennbahn', grey: true, cast: () => all(),
       say: () => `Wie willst du den Zauber stoppen? Fährst du beim Wagenrennen mit${G.P.pet === 'horse' ? ', und Blitz zieht deinen Wagen' : ''}? Oder reparierst du das große Mosaik?`,

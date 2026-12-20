@@ -323,18 +323,12 @@ h3{font-size:22px;margin-top:16px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ================= Teil 3 ================= */
-/* Goldtaler: rollt davon, Elster schnappt */
+/* Goldtaler: rollt davon */
 .coinFall{position:fixed;z-index:60;width:44px;height:44px;pointer-events:none;animation:coinfall 1.8s ease-in forwards}
 .coinFall svg{width:100%;height:100%}
 .coinFall b{position:absolute;left:46px;top:6px;font:700 22px Andika,sans-serif;color:#2f6fd6;white-space:nowrap;text-shadow:0 2px 0 #fff;animation:fadein .3s .5s both}
 @keyframes coinfall{0%{transform:none}25%{transform:translate(40px,-20px) rotate(180deg)}100%{transform:translate(90px,70vh) rotate(720deg);opacity:.2}}
-.magpie{position:fixed;z-index:61;left:0;width:110px;height:86px;pointer-events:none;animation:magpie 2.2s ease-in-out forwards}
-.magpie svg{width:100%;height:100%}
-@keyframes magpie{0%{transform:translateX(105vw)}45%{transform:translateX(calc(var(--x) - 55px)) translateY(8px)}55%{transform:translateX(calc(var(--x) - 55px)) translateY(8px)}100%{transform:translateX(-140px) translateY(-40px)}}
-#task.slow .card,#task.slow .ans{filter:grayscale(1);opacity:.5;pointer-events:none}
 #task{position:relative}
-.slowGlass{position:absolute;right:6px;top:0;width:54px;height:54px;animation:pop .6s}
-.slowGlass svg{width:100%;height:100%}
 /* Zahlenfeld zum Eintippen */
 .pad{display:flex;flex-direction:column;align-items:center;gap:8px}
 .padOut{min-width:140px;text-align:center;font:700 clamp(46px,10vw,64px) Andika,sans-serif;color:var(--royal);background:#fffaf0;border:5px solid var(--gold);border-radius:18px;padding:0 18px}
