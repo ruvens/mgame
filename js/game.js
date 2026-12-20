@@ -18,8 +18,9 @@
   const ART_DE = { BALL: 'der', HAUS: 'das', MAUS: 'die', MOND: 'der', BAUM: 'der', HUT: 'der', EI: 'das', EIS: 'das', AUTO: 'das', HASE: 'der', ROSE: 'die', SONNE: 'die', NASE: 'die', HUND: 'der', BUS: 'der', OMA: 'die', OPA: 'der' };
   const WORDS = Object.keys(ART_DE);
   const cap = w => w[0] + w.slice(1).toLowerCase();
-  const PRAISE = ['Super, Maxi!', 'Toll gemacht!', 'Ritterstark!', 'Bravo!', 'Klasse, richtig!', 'Hurra! Genau!', 'Wunderbar!', 'Das war spitze!'];
-  const AGAIN = ['Fast! Versuch es nochmal.', 'Hmm, noch nicht. Probier es nochmal!', 'Nicht schlimm. Nochmal!'];
+  // Jede Zeile beginnt mit eindeutig deutschen Wörtern – sonst hält die Claude-Stimme sie für Englisch
+  const PRAISE = ['Richtig! Super gemacht, Maxi!', 'Das ist richtig! Ganz toll!', 'Richtig! Du bist ritterstark!', 'Das stimmt! Bravo, Maxi!', 'Richtig! Das hast du klasse gemacht!', 'Das ist genau richtig! Hurra!', 'Richtig! Wunderbar gemacht!', 'Das war spitze, Maxi!'];
+  const AGAIN = ['Das war fast richtig. Versuch es nochmal!', 'Das ist noch nicht ganz richtig. Probier es nochmal!', 'Das ist nicht schlimm. Versuch es nochmal!'];
   const KATO_OUCH = ['Autsch! Mein Helm wackelt!', 'Oh nein! Wie kann das sein?', 'Uff! Du bist ja stark!', 'Aua, mein Schnurrbart!', 'Grrr! Das war ein Treffer!'];
   const KATO_HAHA = ['Haha! Daneben!', 'Hihi, das war nix!', 'Ho ho! Versuch es nochmal, kleiner Ritter!'];
   const PET = { dragon: 'Funki', horse: 'Blitz' };
@@ -40,7 +41,7 @@
   /* ---------- Stimme ----------
      Es spricht immer nur EINE deutsche Stimme. Welche, wird einmal festgelegt
      (Claude-Stimme, sonst eine feste deutsche Gerätestimme) und danach nie gewechselt. */
-  let tts = null, dict = null, micOff = false, sayN = 0, lastSay = '';
+  let tts = null, dict = null, micOff = false, sayN = 0, lastSay = '', pendingPraise = '';
   let engine = null;           // 'claude' | 'browser' – einmal gewählt, dann fest
   const ttsReady = window.claude?.use
     ? window.claude.use('tts').then(t => { tts = t; return t; }).catch(() => null)
@@ -127,20 +128,19 @@
   async function claudeSay(text, n) {
     for (let i = 0; i < 4; i++) {
       if (n !== sayN) return;
-      try { await tts.speak(text, { language: 'de', rate: O.rate }); return; }
+      try { await tts.speak([{ text, language: 'de' }], { language: 'de', rate: O.rate }); return; }
       catch (e) {
         const c = e?.code || '';
-        if (/rate|busy/.test(c)) { await wait(1200 + i * 900); continue; }   // kurz warten, gleiche Stimme
-        if (c === 'not_granted') {                                            // Claude-Stimme ganz abgeschaltet
-          engine = 'browser';
-          if (n === sayN) await new Promise(r => browserSay(text, r, n));
-        }
+        if (/rate|busy|upstream/.test(c)) { await wait(e?.retryAfterMs || 1200 + i * 900); continue; }   // warten, gleiche Stimme
+        if (c === 'not_granted' || c === 'unavailable') engine = 'none';   // abgeschaltet: still bleiben, keine andere Stimme
         return;
       }
     }
   }
   function say(text, remember = true) {
+    // Lob von eben vorne anhängen: eine deutsche Zeile statt mehrerer kurzer
     if (remember) lastSay = text;
+    if (pendingPraise) { text = pendingPraise + ' ' + text; pendingPraise = ''; }
     if (!O.voice) return wait(Math.min(2500, 400 + text.length * 30));
     const t = clean(text);
     const n = ++sayN;
@@ -151,7 +151,8 @@
       if (n !== sayN) return done();
       setTimeout(done, 3000 + t.length * 120 / O.rate);
       if (e === 'claude') claudeSay(t, n).then(done);
-      else browserSay(t, done, n);
+      else if (e === 'browser') browserSay(t, done, n);
+      else done();
     });
   }
 
@@ -327,7 +328,8 @@
   let gen = 0;
   const setText = t => { $('text').textContent = t; };
   const task = $('task'), ctrl = $('ctrl');
-  function clear() { task.className = ''; task.innerHTML = ''; ctrl.innerHTML = ''; $('panel').scrollTop = 0; }
+  task.addEventListener('click', e => { if (task.inert) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function clear() { task.inert = false; task.className = ''; task.innerHTML = ''; ctrl.innerHTML = ''; $('panel').scrollTop = 0; }
   function button(label, cls = 'gold big', icon = A.icon.next) {
     return new Promise(res => {
       const b = document.createElement('button');
@@ -370,16 +372,17 @@
 
   /* ---------- Erfolg / Fehler ---------- */
   let onWrong = null;
-  async function success(letters, el) {
+  async function success(letters, el, praise) {
     sfx('ok');
     S.stars++;
     for (const c of letters) if (!S.freed.includes(c)) S.freed.push(c);
     flyLetter(letters, el);
     anim('pet', 'jump'); anim('maxi', 'jump');
     burst(50, 45);
-    setText(pick(PRAISE));
-    await say($('text').textContent);
-    await wait(250);
+    task.inert = true;   // gelöst: keine weiteren Tipps bis zur nächsten Aufgabe
+    pendingPraise = praise || pick(PRAISE);
+    setText(pendingPraise);
+    await wait(1100);
   }
   async function wrong(el) {
     sfx('no');
@@ -486,11 +489,11 @@
     setText(prompt); say(prompt);
     task.innerHTML = `<div class="pic big">${A.word(W)}</div><div class="opts">${opts.map(x => `<button class="stone" data-l="${x}">${x}</button>`).join('')}</div>
       <button class="btn small" data-r>${A.icon.speaker} Nochmal hören</button>`;
-    task.querySelector('[data-r]').onclick = () => say(`${cap(W)}. ${cap(W)}. Was hörst du am Anfang?`);
+    task.querySelector('[data-r]').onclick = () => say(`Hör mal genau hin: ${cap(W)}. Was hörst du am Anfang?`);
     task.querySelectorAll('.stone').forEach(b => b.onclick = async () => {
       if (my !== gen) return;
       if (b.dataset.l === L) { b.classList.add('right'); stat(L, tries === 0); await success(L, b); res(); }
-      else { tries++; await wrong(b); if (my !== gen) return; const t = tries >= 2 ? `${cap(W)} fängt mit ${NAME[L]} an. ${NAME[L]} wie ${cap(W)}!` : `Hör nochmal genau: ${cap(W)}.`; setText(t); say(t); }
+      else { tries++; await wrong(b); if (my !== gen) return; const t = tries >= 2 ? `Das Wort ${cap(W)} fängt mit ${NAME[L]} an. ${NAME[L]} wie ${cap(W)}!` : `Hör nochmal genau hin: ${cap(W)}.`; setText(t); say(t); }
     });
   });
 
@@ -498,13 +501,14 @@
   function bindTiles(W) {
     task.querySelectorAll('.word button').forEach(b => b.onclick = () => {
       task.querySelectorAll('.word button').forEach(x => x.classList.remove('lit'));
-      b.classList.add('lit'); say(NAME[b.dataset.c], false);
+      b.classList.add('lit'); say(`Das ist ein ${NAME[b.dataset.c]}.`, false);
     });
   }
   async function spell(W, my) {
     const bs = [...task.querySelectorAll('.word button')];
-    const step = 900 / O.rate;
-    const p = say([...W].map(c => NAME[c]).join(' … ') + '.', false);
+    const step = 850 / O.rate;
+    const p = say('Die Buchstaben heißen ' + [...W].map(c => NAME[c]).join(', ') + '.', false);
+    await wait(1500 / O.rate);
     for (let i = 0; i < bs.length; i++) {
       if (my !== gen) return;
       bs.forEach(x => x.classList.remove('lit')); bs[i].classList.add('lit');
@@ -528,7 +532,7 @@
     task.querySelectorAll('.pic').forEach(b => b.onclick = async () => {
       if (my !== gen) return;
       const x = b.dataset.w;
-      if (x === W) { b.classList.add('right'); stat('w:' + W, tries === 0); await say(cap(W), false); await success(W, task.querySelector('.word')); res(); }
+      if (x === W) { b.classList.add('right'); stat('w:' + W, tries === 0); await success(W, task.querySelector('.word'), `Richtig, da steht ${cap(W)}! ${pick(PRAISE).replace(/^Richtig! |^Das ist richtig! /, '')}`); res(); }
       else {
         tries++; await wrong(b); if (my !== gen) return;
         const t = tries >= 2 ? `Das ist ${ART_DE[x]} ${cap(x)}. Hier steht ${cap(W)}. Wo ist ${ART_DE[W]} ${cap(W)}?` : `Das ist ${ART_DE[x]} ${cap(x)}. Lies nochmal genau!`;
@@ -544,7 +548,7 @@
     setText(prompt); say(prompt);
     task.innerHTML = wordTiles(W); task.className = 'row';
     bindTiles(W);
-    const hint = async () => { await spell(W, my); if (my !== gen) return; if (tries >= 2) { setText(`Das heißt ${cap(W)}. Sag mal: ${cap(W)}!`); say(`Zusammen heißt das: ${cap(W)}. Sag mal: ${cap(W)}!`); } else say('Und jetzt zusammen!'); };
+    const hint = async () => { await spell(W, my); if (my !== gen) return; if (tries >= 2) { setText(`Das heißt ${cap(W)}. Sag mal: ${cap(W)}!`); say(`Zusammen heißt das: ${cap(W)}. Sag mal: ${cap(W)}!`); } else say('Und jetzt sag das ganze Wort zusammen!'); };
     const blk = speakBlock(a => matchWord(a, W), async () => {
       if (my !== gen) return;
       stat('w:' + W, tries === 0);
@@ -568,21 +572,21 @@
         { label: 'Drache Funki', art: A.figure('dragon', {}, '-110 -180 220 195'), set: { pet: 'dragon' }, next: 'petok' },
         { label: 'Pferd Blitz', art: A.figure('horse', {}, '-120 -240 300 255'), set: { pet: 'horse' }, next: 'petok' }]
     },
-    petok: { scene: 'meadow', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' })], say: () => S.pet === 'dragon' ? 'Funki freut sich so sehr, dass er ein kleines Feuerwölkchen pustet. Los geht’s!' : 'Blitz wiehert fröhlich und stampft mit dem Huf. Los geht’s!', next: 'train' },
+    petok: { scene: 'meadow', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' })], say: () => S.pet === 'dragon' ? 'Der kleine Funki freut sich so sehr, dass er ein Feuerwölkchen pustet. Jetzt geht es los!' : 'Das Pferd Blitz wiehert fröhlich und stampft mit dem Huf. Jetzt geht es los!', next: 'train' },
     train: { scene: 'yard', cast: () => [MX(), ...PETC()], say: () => `Zuerst wird geübt! Auf dem Übungsplatz haben sich ein paar Buchstaben versteckt. ${petName()} hilft dir. Befreie sie!`, tasks: ['say', 'find', 'say', 'find'], base: 4, next: 'trainok' },
-    trainok: { scene: 'yard', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' })], say: 'Super! Du bist bereit. Auf zur Burg von Ritter Kato!', next: 'cross' },
+    trainok: { scene: 'yard', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' })], say: 'Das war super! Du bist bereit. Auf zur Burg von Ritter Kato!', next: 'cross' },
     cross: {
-      scene: 'cross', cast: () => [MX(), ...PETC()], say: 'Oh, der Weg teilt sich. Gehst du durch den dunklen Zauberwald zur klugen Eule? Oder über die Brücke am Fluss, wo der Troll wohnt?',
+      scene: 'cross', cast: () => [MX(), ...PETC()], say: 'Schau mal, der Weg teilt sich. Gehst du durch den dunklen Zauberwald zur klugen Eule? Oder über die Brücke am Fluss, wo der Troll wohnt?',
       choices: () => [
         { label: 'Zauberwald', sub: 'zur Eule', art: A.figure('owl', {}, '-90 -170 180 190'), set: { path: 'forest' }, next: 'forest' },
         { label: 'Brücke', sub: 'zum Troll', art: A.figure('troll', {}, '-140 -280 380 300'), set: { path: 'river' }, next: 'river' }]
     },
     forest: { scene: 'forest', cast: () => [MX(), ...PETC(), ['owl', 760, 330, .9, {}, false, 'owl']], say: 'Im Zauberwald sitzt die kluge Eule Ottilie auf einem Ast. Huhu! sagt sie. Ich habe ein paar Buchstaben gefunden. Löse meine Rätsel, dann lasse ich sie frei!', tasks: ['first', 'find', 'say', 'first'], base: 4, next: 'forestok' },
-    forestok: { scene: 'forest', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), ['owl', 760, 330, .9, {}, false, 'owl']], say: 'Huhu! Sehr klug, Ritter Maxi! Die Eule zeigt dir den Weg aus dem Wald.', next: 'kitten' },
+    forestok: { scene: 'forest', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), ['owl', 760, 330, .9, {}, false, 'owl']], say: 'Die Eule ruft: Huhu! Das war sehr klug, Ritter Maxi! Sie zeigt dir den Weg aus dem Wald.', next: 'kitten' },
     river: { scene: 'river', cast: () => [MX(), ...PETC(), ['troll', 940, 640, .85, {}, false, 'troll']], say: 'An der Brücke steht der Troll Brummbart. Brumm! Nur wer meine Buchstaben kennt, darf über meine Brücke!', tasks: ['say', 'first', 'find', 'say'], base: 4, next: 'riverok' },
-    riverok: { scene: 'river', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), ['troll', 940, 640, .85, {}, false, 'troll']], say: 'Brumm! Das hast du toll gemacht. Du darfst über die Brücke. Der Troll winkt dir sogar zum Abschied.', next: 'kitten' },
+    riverok: { scene: 'river', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), ['troll', 940, 640, .85, {}, false, 'troll']], say: 'Der Troll brummt: Das hast du toll gemacht. Du darfst über die Brücke. Der Troll winkt dir sogar zum Abschied.', next: 'kitten' },
     kitten: {
-      scene: 'tree', cast: () => [MX(), ...PETC(), ['kitten', 790, 318, .8, {}, false, 'kitten']], say: 'Miau! Miau! Ein kleines Kätzchen sitzt oben im Baum und kommt nicht mehr herunter. Hilfst du dem Kätzchen? Oder läufst du schnell weiter zu Ritter Kato?',
+      scene: 'tree', cast: () => [MX(), ...PETC(), ['kitten', 790, 318, .8, {}, false, 'kitten']], say: 'Hörst du das? Miau, miau! Ein kleines Kätzchen sitzt oben im Baum und kommt nicht mehr herunter. Hilfst du dem Kätzchen? Oder läufst du schnell weiter zu Ritter Kato?',
       choices: () => [
         { label: 'Kätzchen helfen', art: A.figure('kitten', {}, '-70 -125 140 140'), set: { helped: true }, next: 'help' },
         { label: 'Schnell weiter', art: A.figure('maxi', { pose: 'attack' }, '-120 -320 240 330'), set: { helped: false }, next: 'ravens' }]
@@ -590,12 +594,12 @@
     help: { scene: 'tree', cast: () => [MX(), ...PETC(), ['kitten', 790, 318, .8, {}, false, 'kitten']], say: 'Wie lieb von dir! Lies die Wörter. Jedes Wort wird eine Sprosse für die Leiter.', tasks: ['read', 'read', 'sayword'], base: 3, short: true, next: 'helpok' },
     helpok: { scene: 'tree', cast: () => [MX({ pose: 'cheer' }), ...PETC(), ['kitten', 580, 616, .8, {}, false, 'kitten']], set: { shield: true }, say: 'Das Kätzchen ist gerettet! Zum Dank schenkt es dir einen glitzernden Zauberschild. Der hilft dir später gegen Ritter Kato.', next: 'gate' },
     ravens: { scene: 'ravens', cast: () => [MX(), ...PETC(), ['raven', 760, 180, .9, {}, false, 'r1'], ['raven', 960, 250, .8, {}, true, 'r2'], ['raven', 640, 290, .7, {}, false, 'r3']], say: 'Du läufst schnell weiter. Doch da! Ritter Katos Raben flattern herbei. Sie haben Buchstaben im Schnabel. Hol sie dir zurück!', tasks: ['find', 'say', 'find'], base: 3, next: 'ravensok' },
-    ravensok: { scene: 'ravens', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' })], say: 'Krah, krah! Die Raben fliegen davon. Weiter geht’s zur finsteren Burg!', next: 'gate' },
+    ravensok: { scene: 'ravens', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' })], say: 'Die Raben krächzen laut und fliegen davon. Weiter geht’s zur finsteren Burg!', next: 'gate' },
     gate: { scene: 'tower', cast: () => [MX(), ...PETC()], say: 'Da ist die finstere Burg von Ritter Kato! Das Tor ist mit Wort-Schlössern verschlossen. Lies die Wörter, dann springt es auf!', tasks: ['read', 'sayword', 'read', 'read'], base: 4, next: 'gateok' },
-    gateok: { scene: 'tower', cast: () => [MX({ pose: 'cheer' }), ...PETC()], say: 'Knaaarr! Das Tor ist offen. Drinnen wartet Ritter Kato schon auf dich …', next: 'duelIntro' },
+    gateok: { scene: 'tower', cast: () => [MX({ pose: 'cheer' }), ...PETC()], say: 'Das Tor knarrt laut und springt auf! Drinnen wartet Ritter Kato schon auf dich …', next: 'duelIntro' },
     duelIntro: { scene: 'arena', cast: () => [MX(), ...PETC(), KATO()], say: 'Ritter Kato ruft: Haha! So ein kleiner Ritter will mich besiegen? Niemals! Die Buchstaben gehören mir! Maxi, jetzt kommt der große Kampf. Jede richtige Antwort ist ein Treffer!', next: 'duel' },
     duel: { type: 'duel' },
-    duelWin: { scene: 'arena', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), KATO({ mood: 'hurt' })], say: 'Klong! Ritter Kato plumpst auf den Boden. Er schnieft: Ich wollte doch nur auch lesen können. Aber keiner hat es mir beigebracht. Darum habe ich die Buchstaben genommen.', next: 'verdict' },
+    duelWin: { scene: 'arena', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), KATO({ mood: 'hurt' })], say: 'Mit einem lauten Klong plumpst Ritter Kato auf den Boden. Er schnieft: Ich wollte doch nur auch lesen können. Aber keiner hat es mir beigebracht. Darum habe ich die Buchstaben genommen.', next: 'verdict' },
     verdict: {
       scene: 'arena', cast: () => [MX(), ...PETC(), KATO({ mood: 'sad' })], say: 'Was machst du jetzt mit Ritter Kato? Muss er zur Strafe den ganzen Burghof fegen? Oder bringst du ihm das Lesen bei?',
       choices: () => [
@@ -603,8 +607,8 @@
         { label: 'Lesen beibringen', art: A.figure('kato', { mood: 'nice', item: 'book' }, '-125 -380 245 390'), set: { ending: 'friend' }, next: 'endFriend' }]
     },
     endFriend: { scene: 'arena', cast: () => [MX(), ...PETC(), KATO({ mood: 'nice', item: 'book' })], say: 'Du setzt dich neben Kato und zeigst ihm die Buchstaben. Hilf Kato, sein allererstes Wort zu lesen!', tasks: ['read'], base: 1, fixed: true, short: true, next: 'endFriend2' },
-    endFriend2: { scene: 'feast', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), KATO({ mood: 'nice', item: 'party' })], say: 'Kato strahlt: Ich kann lesen! Danke, Maxi! Er gibt alle Buchstaben zurück, und sie fliegen in die Bücher. Am Abend feiern alle ein großes Fest. Und Ritter Kato ist jetzt dein Freund.', next: 'cert' },
-    endBroom: { scene: 'feast', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), KATO({ mood: 'nice', item: 'broom' })], say: 'Kato sagt: Entschuldigung! Dann fegt er den ganzen Burghof blitzblank. Alle Buchstaben fliegen zurück in die Bücher, und am Abend gibt es ein großes Fest. Morgen will Kato auch lesen lernen.', next: 'cert' },
+    endFriend2: { scene: 'feast', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), KATO({ mood: 'nice', item: 'party' })], say: 'Ritter Kato strahlt: Ich kann lesen! Danke, Maxi! Er gibt alle Buchstaben zurück, und sie fliegen in die Bücher. Am Abend feiern alle ein großes Fest. Und Ritter Kato ist jetzt dein Freund.', next: 'cert' },
+    endBroom: { scene: 'feast', cast: () => [MX({ pose: 'cheer' }), ...PETC({ pose: 'cheer' }), KATO({ mood: 'nice', item: 'broom' })], say: 'Ritter Kato sagt: Entschuldigung! Dann fegt er den ganzen Burghof blitzblank. Alle Buchstaben fliegen zurück in die Bücher, und am Abend gibt es ein großes Fest. Morgen will Kato auch lesen lernen.', next: 'cert' },
     cert: { type: 'cert' }
   };
 
@@ -658,22 +662,22 @@
     }
     duelbar(true);
     let swordN = 0, magicN = 0;
-    onWrong = async () => { anim('kato', 'jump'); const t = pick(KATO_HAHA); setText('Kato: ' + t); await say('Kato lacht: ' + t); };
+    onWrong = async () => { anim('kato', 'jump'); const t = pick(KATO_HAHA); setText('Kato: ' + t); await say('Ritter Kato lacht: ' + t); };
     while (S.kato > 0) {
       if (my !== gen) return;
       if (!S.fog && S.kato <= S.katoMax / 2) {
         clear(); onWrong = null;
-        const t = `Oh nein! Kato zaubert einen dicken grauen Nebel. Du kannst kaum noch etwas sehen! Rufst du ${petName()} zu Hilfe? Oder kämpfst du ganz allein weiter?`;
+        const t = `Achtung! Ritter Kato zaubert einen dicken grauen Nebel. Du kannst kaum noch etwas sehen! Rufst du ${petName()} zu Hilfe? Oder kämpfst du ganz allein weiter?`;
         setText(t); say(t);
         const c = await choose([
           { label: `${petName()} rufen`, sub: 'nächster Treffer doppelt', art: A.figure(S.pet || 'dragon', { pose: 'cheer' }, S.pet === 'horse' ? '-120 -240 300 255' : '-110 -180 230 195'), v: 'pet' },
           { label: 'Allein weiter', sub: '3 Mut-Sterne', art: A.figure('maxi', { pose: 'cheer' }, '-120 -320 240 330'), v: 'alone' }]);
         if (my !== gen) return;
         S.fog = c.v; clear();
-        if (c.v === 'pet') { S.boost = 1; anim('pet', 'jump'); const s = S.pet === 'horse' ? 'Blitz galoppiert im Kreis und wirbelt den Nebel weg!' : 'Funki pustet ganz fest, und der Nebel ist weg!'; setText(s); await say(s); }
+        if (c.v === 'pet') { S.boost = 1; anim('pet', 'jump'); const s = S.pet === 'horse' ? 'Das Pferd Blitz galoppiert im Kreis und wirbelt den Nebel weg!' : 'Der kleine Funki pustet ganz fest, und der Nebel ist weg!'; setText(s); await say(s); }
         else { S.stars += 3; hud(); $('book').classList.add('pop'); sfx('fanfare'); const s = 'Du bist so mutig! Du bekommst drei Mut-Sterne. Der Nebel verzieht sich.'; setText(s); await say(s); }
         if (my !== gen) return;
-        onWrong = async () => { anim('kato', 'jump'); const t = pick(KATO_HAHA); setText('Kato: ' + t); await say('Kato lacht: ' + t); };
+        onWrong = async () => { anim('kato', 'jump'); const t = pick(KATO_HAHA); setText('Kato: ' + t); await say('Ritter Kato lacht: ' + t); };
       }
       clear();
       const t = 'Wähle deine Waffe! Das Schwert ist ein Buchstabe. Der Wortzauber ist ein ganzes Wort und trifft doppelt!';
@@ -691,7 +695,7 @@
       clear();
       anim('maxi', 'lunge'); await wait(220); anim('kato', 'hit'); sfx('clang'); burst(72, 42); duelbar(true);
       const o = S.kato > 0 ? 'Kato: ' + pick(KATO_OUCH) : 'Kato: Oh weh, oh weh …';
-      setText(o); await say(o.replace('Kato:', 'Kato ruft:'));
+      setText(o); await say(o.replace('Kato:', 'Ritter Kato ruft:'));
       if (my !== gen) return;
     }
     onWrong = null;
@@ -721,7 +725,7 @@
       <div class="row"><button class="btn gold big" id="bAgain">Nochmal spielen</button><button class="btn" id="bToStart">Zur Burg</button></div>
     </div>`;
     $('cert').hidden = false;
-    const t = `Hurra! Ritter Maxi, du hast ${S.stars} Sterne gesammelt und das ganze Buchstabenland gerettet. Du bist ein echter Lese-Ritter!`;
+    const t = `Das hast du toll gemacht, Ritter Maxi! Du hast ${S.stars} Sterne gesammelt und das ganze Buchstabenland gerettet. Du bist ein echter Lese-Ritter. Hurra!`;
     say(t);
     S.node = 'done'; save();
     $('bAgain').onclick = () => { $('cert').hidden = true; newGame(); };
