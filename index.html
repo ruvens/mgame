@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ritter Maxi</title>
+<meta name="claude:search" content="Ein Lernspiel für Vorschulkinder als gemaltes Bilderbuch-Abenteuer: Ritter Maxi befreit gestohlene Buchstaben und tritt gegen den Bösewicht Ritter Kato an. Das Kind spricht Buchstaben laut, liest einfache Wörter und trifft Entscheidungen, die die Geschichte verändern. Aquarell-Illustrationen, Vorlesestimme und Elternbereich mit Buchstabenauswahl. Leselernspiel, Buchstabenspiel, Ritterspiel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <button id="bHome" class="ib" aria-label="Zur Startseite"></button>
+    <div id="book" title="Befreite Buchstaben"><span class="ico"></span><b id="nStars">0</b></div>
+    <div id="dots" aria-label="Fortschritt"></div>
+    <div id="duelbar" hidden>
+      <div class="who"><span>Kato</span><div class="bar kato"><i id="katoHp"></i></div></div>
+    </div>
+    <span class="grow"></span>
+    <button id="bSay" class="ib" aria-label="Nochmal vorlesen"></button>
+    <button id="bGear" class="ib" aria-label="Für Eltern"></button>
+  </header>
+  <main id="stage"><div id="scene"></div><div id="fx"></div></main>
+  <section id="panel">
+    <p id="text"></p>
+    <div id="task"></div>
+    <div id="ctrl"></div>
+  </section>
+</div>
+
+<div id="start" class="overlay">
+  <div id="startArt"></div>
+  <div class="startCard">
+    <h1>Ritter Maxi<br><small>und der Buchstaben-Dieb</small></h1>
+    <p>Ritter Kato hat alle Buchstaben gestohlen. Nur du kannst sie zurückholen!</p>
+    <div class="row">
+      <button id="bStart" class="btn big gold">Abenteuer starten</button>
+      <button id="bResume" class="btn" hidden>Weiterspielen</button>
+    </div>
+    <button id="bParents" class="link">Für Eltern: Einstellungen und Tipps</button>
+  </div>
+</div>
+
+<div id="parents" class="overlay sheet" hidden>
+  <div class="sheetCard">
+    <h2>Für Eltern</h2>
+    <p class="hint">Eine Runde dauert ungefähr 15 Minuten. Die Geschichte wird vorgelesen. Bei „Sag es laut“ hört das Mikrofon zu, wenn der Browser es erlaubt. Sonst – oder wenn die Erkennung danebenliegt – tippen Sie auf „Richtig gesagt“.</p>
+    <label class="opt"><input type="checkbox" id="oMic"> Mikrofon benutzen (Spracherkennung)</label>
+    <label class="opt"><input type="checkbox" id="oVoice"> Vorlesestimme an</label>
+    <label class="opt">Sprechtempo
+      <select id="oRate"><option value="0.8">langsam</option><option value="0.9">gemütlich</option><option value="1">normal</option></select></label>
+    <label class="opt">Rundenlänge
+      <select id="oLen"><option value="0.6">kurz (ca. 8 Min.)</option><option value="1">normal (ca. 15 Min.)</option><option value="1.4">lang (ca. 20 Min.)</option></select></label>
+    <label class="opt">Wörter
+      <select id="oWords"><option value="short">nur kurze (EI, HUT, EIS …)</option><option value="all">auch längere (HAUS, SONNE …)</option></select></label>
+    <h3>Welche Buchstaben kennt Maxi schon?</h3>
+    <p class="hint">Getippte Buchstaben kommen im Spiel vor. Mindestens 4 auswählen.</p>
+    <div id="letterGrid"></div>
+    <h3>Wie lief es bisher?</h3>
+    <div id="stats"></div>
+    <div class="row">
+      <button id="bClose" class="btn gold">Fertig</button>
+      <button id="bReset" class="btn ghost">Statistik löschen</button>
+    </div>
+  </div>
+</div>
+
+<div id="cert" class="overlay sheet" hidden></div>
+
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
