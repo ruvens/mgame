@@ -49,7 +49,12 @@
     <h2>Für Eltern</h2>
     <p class="hint">Eine Runde dauert ungefähr 15 Minuten. Die Geschichte wird vorgelesen. Bei „Sag es laut“ hört das Mikrofon zu, wenn der Browser es erlaubt. Sonst – oder wenn die Erkennung danebenliegt – tippen Sie auf „Richtig gesagt“.</p>
     <label class="opt"><input type="checkbox" id="oMic"> Mikrofon benutzen (Spracherkennung)</label>
+    <label class="opt">Wie genau hört das Mikrofon hin?
+      <select id="oStrict"><option value="strict">genau</option><option value="loose">kindgerecht (empfohlen)</option><option value="any">jede Antwort zählt</option></select></label>
+    <p class="hint">Kinderstimmen werden von der Spracherkennung oft ungenau verstanden. „Kindgerecht“ akzeptiert ähnlich klingende Antworten, z. B. „am“ für „Emm“. Bei „jede Antwort zählt“ reicht es, laut etwas zu sagen – Sie entscheiden dann selbst, ob es stimmte.</p>
     <label class="opt"><input type="checkbox" id="oVoice"> Vorlesestimme an</label>
+    <label class="opt" id="vRow" hidden>Deutsche Stimme <select id="oVname"></select></label>
+    <p class="hint" id="vInfo"></p>
     <label class="opt">Sprechtempo
       <select id="oRate"><option value="0.8">langsam</option><option value="0.9">gemütlich</option><option value="1">normal</option></select></label>
     <label class="opt">Rundenlänge

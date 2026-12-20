@@ -126,6 +126,7 @@ h3{font-size:22px;margin-top:16px}
 .hint{font-size:16px;color:#5a4030;margin:4px 0 8px}
 .opt{display:flex;align-items:center;gap:10px;min-height:44px;font-size:17px;flex-wrap:wrap}
 .opt input{width:24px;height:24px}
+.opt[hidden]{display:none}
 .opt select{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:2px solid var(--parch2);background:#fffaf0;color:var(--ink)}
 #letterGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px}
 #letterGrid button{height:48px;border-radius:12px;border:3px solid var(--parch2);background:#fffaf0;font-size:24px;font-weight:700;color:#9a8a7a}

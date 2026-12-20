@@ -7,10 +7,13 @@
   const ALL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const NAME = { A: 'A', B: 'Be', C: 'Ze', D: 'De', E: 'E', F: 'Eff', G: 'Ge', H: 'Ha', I: 'I', J: 'Jott', K: 'Ka', L: 'Ell', M: 'Emm', N: 'Enn', O: 'O', P: 'Pe', Q: 'Ku', R: 'Err', S: 'Ess', T: 'Te', U: 'U', V: 'Fau', W: 'We', X: 'Ix', Y: 'Üpsilon', Z: 'Zett' };
   const EX = { A: 'Affe', B: 'Ball', C: 'Clown', D: 'Dino', E: 'Esel', F: 'Fisch', G: 'Gans', H: 'Hase', I: 'Igel', J: 'Jojo', K: 'Katze', L: 'Löwe', M: 'Mond', N: 'Nase', O: 'Oma', P: 'Pferd', Q: 'Qualle', R: 'Rose', S: 'Sonne', T: 'Tiger', U: 'Uhu', V: 'Vogel', W: 'Wal', X: 'Xylofon', Y: 'Yak', Z: 'Zebra' };
+  // Was die Spracherkennung bei Kindern oft statt des Buchstabens schreibt
   const VAR = {
-    A: 'a ah aa ha', B: 'b be bee beh', C: 'c ce ze zeh tse', D: 'd de dee deh the', E: 'e eh ee', F: 'f ef eff', G: 'g ge geh gee', H: 'h ha haa hah',
-    I: 'i ih ie y', J: 'j jot jott yacht yot', K: 'k ka kah kaa car', L: 'l el ell elle', M: 'm em emm äm mm', N: 'n en enn nn', O: 'o oh oo', P: 'p pe peh pee',
-    Q: 'q ku kuh', R: 'r er err ehr ähr', S: 's es ess ss', T: 't te teh tee', U: 'u uh uu', V: 'v vau fau', W: 'w we weh wee', X: 'x ix', Y: 'y ypsilon üpsilon', Z: 'z zet zett set'
+    A: 'a ah aa ha haa aah ach', B: 'b be bee beh bä bay', C: 'c ce ze zeh tse tseh', D: 'd de dee deh the tee', E: 'e eh ee äh ehe hey',
+    F: 'f ef eff elf öff', G: 'g ge geh gee gay', H: 'h ha haa hah hach haha', I: 'i ih ie y hi hii', J: 'j jot jott yacht yot jod',
+    K: 'k ka kah kaa car ca', L: 'l el ell elle hell äl', M: 'm em emm äm mm am emma ehm', N: 'n en enn nn in ehn änn', O: 'o oh oo ohh',
+    P: 'p pe peh pee pä', Q: 'q ku kuh', R: 'r er err ehr ähr air ärr', S: 's es ess ss is äs', T: 't te teh tee tä', U: 'u uh uu huh',
+    V: 'v vau fau fao', W: 'w we weh wee wä', X: 'x ix ics', Y: 'y ypsilon üpsilon', Z: 'z zet zett set tset'
   };
   const ART_DE = { BALL: 'der', HAUS: 'das', MAUS: 'die', MOND: 'der', BAUM: 'der', HUT: 'der', EI: 'das', EIS: 'das', AUTO: 'das', HASE: 'der', ROSE: 'die', SONNE: 'die', NASE: 'die', HUND: 'der', BUS: 'der', OMA: 'die', OPA: 'der' };
   const WORDS = Object.keys(ART_DE);
@@ -27,17 +30,22 @@
   /* ---------- Speicher ---------- */
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ? Object.assign(structuredClone(d), v) : structuredClone(d); } catch { return structuredClone(d); } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-  const DEF = { mic: true, voice: true, rate: 0.9, len: 1, words: 'all', letters: 'ABDEFHILMNOPRSTU'.split('') };
+  const DEF = { mic: true, strict: 'loose', voice: true, rate: 0.9, len: 1, words: 'all', letters: 'ABDEFHILMNOPRSTU'.split('') };
   const O = load('maxi-opts', DEF);
   let ST = load('maxi-stats', {});
   const fresh = () => ({ node: 'intro1', ti: 0, stars: 0, freed: [], pet: null, path: null, helped: null, shield: false, fog: null, boost: 0, ending: null, kato: null, katoMax: 6, t0: Date.now(), last: [] });
   let S = fresh();
   const save = () => store('maxi-save', S);
 
-  /* ---------- Stimme ---------- */
-  let tts = null, dict = null, ttsOff = false, micOff = false, sayN = 0, lastSay = '';
+  /* ---------- Stimme ----------
+     Es spricht immer nur EINE deutsche Stimme. Welche, wird einmal festgelegt
+     (Claude-Stimme, sonst eine deutsche Browser-Stimme) und danach nie gemischt. */
+  let tts = null, dict = null, micOff = false, sayN = 0, lastSay = '';
+  let engine = null;           // 'claude' | 'browser' | 'none' – einmal gewählt, dann fest
+  const ttsReady = window.claude?.use
+    ? window.claude.use('tts').then(t => { tts = t; return t; }).catch(() => null)
+    : Promise.resolve(null);
   if (window.claude?.use) {
-    window.claude.use('tts').then(t => { tts = t; }).catch(() => { });
     window.claude.use('dictation').then(d => {
       dict = d;
       if (!d) return;
@@ -46,18 +54,35 @@
       d.onState(e => { if (e.state === 'idle') lis?.end(); });
     }).catch(() => { });
   }
-  let voices = [];
-  const loadVoices = () => { voices = (window.speechSynthesis?.getVoices() || []).filter(v => /^de/i.test(v.lang)); };
+  let voices = [], deV = null;
+  const loadVoices = () => {
+    voices = (window.speechSynthesis?.getVoices() || []).filter(v => /^de([-_]|$)/i.test(v.lang));
+    // eine feste Stimme merken, damit nicht zwischen Stimmen gewechselt wird
+    if (!deV || !voices.includes(deV)) {
+      deV = voices.find(v => v.name === O.vname)
+        || voices.find(v => /google/i.test(v.name))
+        || voices.find(v => /anna|helena|katja|petra|marlene|vicki|hedda|conrad|katharina/i.test(v.name))
+        || voices.find(v => v.localService) || voices[0] || null;
+    }
+  };
   if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
-  const deVoice = () => voices.find(v => /google|anna|helena|katja|petra|marlene|vicki/i.test(v.name)) || voices[0];
+
+  async function chooseEngine() {
+    if (engine) return engine;
+    const t = await Promise.race([ttsReady, wait(8000).then(() => null)]);
+    if (engine) return engine;
+    loadVoices();
+    engine = t ? 'claude' : deV ? 'browser' : 'none';
+    return engine;
+  }
+  chooseEngine();
 
   function browserSay(text, done) {
     const ss = window.speechSynthesis;
-    if (!ss) return done();
+    if (!ss || !deV) return done();          // nie eine nicht-deutsche Stimme benutzen
     ss.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'de-DE'; u.rate = O.rate; u.pitch = 1.05;
-    const v = deVoice(); if (v) u.voice = v;
+    u.voice = deV; u.lang = deV.lang; u.rate = O.rate; u.pitch = 1.05;
     u.onend = done; u.onerror = done;
     ss.speak(u);
   }
@@ -66,67 +91,128 @@
     try { tts?.stop(); } catch { }
     try { window.speechSynthesis?.cancel(); } catch { }
   }
+  async function claudeSay(text, n) {
+    for (let i = 0; i < 4; i++) {
+      if (n !== sayN) return;
+      try { await tts.speak(text, { language: 'de', rate: O.rate }); return; }
+      catch (e) {
+        const c = e?.code || '';
+        if (/rate|busy/.test(c)) { await wait(1200 + i * 900); continue; }   // kurz warten, gleiche Stimme
+        if (c === 'not_granted') {                                            // Stimme ganz abgeschaltet
+          loadVoices(); engine = deV ? 'browser' : 'none';
+          if (engine === 'browser' && n === sayN) await new Promise(r => browserSay(text, r));
+        }
+        return;
+      }
+    }
+  }
   function say(text, remember = true) {
     if (remember) lastSay = text;
     if (!O.voice) return wait(Math.min(2500, 400 + text.length * 30));
     const n = ++sayN;
-    return new Promise(res => {
+    return new Promise(async res => {
       let ok = false;
       const done = () => { if (!ok) { ok = true; res(); } };
-      setTimeout(done, 1500 + text.length * 95 / O.rate);
-      if (tts && !ttsOff) {
-        tts.speak(text, { language: 'de', rate: O.rate }).then(done, e => {
-          const c = e?.code || '';
-          if (/not_granted|rate|unavail|not_supported|error/.test(c)) { if (c === 'not_granted') ttsOff = true; if (n === sayN) browserSay(text, done); else done(); }
-          else done();
-        });
-      } else browserSay(text, done);
+      const e = await chooseEngine();
+      if (n !== sayN) return done();
+      setTimeout(done, 2500 + text.length * 110 / O.rate);
+      if (e === 'claude') claudeSay(text, n).then(done);
+      else if (e === 'browser') browserSay(text, done);
+      else setTimeout(done, Math.min(2500, 400 + text.length * 30));
     });
   }
 
-  /* ---------- Mikrofon ---------- */
+  /* ---------- Mikrofon ----------
+     Kinderstimmen werden oft ungenau erkannt. Darum: Zwischenergebnisse prüfen,
+     bis zu 5 Alternativen, länger zuhören und lautähnlich vergleichen (Kölner Phonetik). */
   let lis = null, recog = null;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const canListen = () => O.mic && !micOff && (dict || SR);
+  const LISTEN_MS = 8000;
   function listen(h) {
     stopSpeech();
     lis = h;
     if (dict) {
       dict.start().catch(e => { if (e?.code === 'not_granted') micOff = true; h.fail(e?.code || 'error'); });
-      setTimeout(() => { if (lis === h) dict.stop().catch(() => { }); }, 6000);
+      setTimeout(() => { if (lis === h) dict.stop().catch(() => { }); }, LISTEN_MS);
       return;
     }
     try {
       const r = new SR();
-      r.lang = 'de-DE'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+      r.lang = 'de-DE'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = true;
       r.onresult = e => {
-        const res = e.results[e.results.length - 1];
-        const alts = Array.from(res, a => a.transcript);
-        if (res.isFinal) h.final(alts); else h.partial(alts[0]);
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const res = e.results[i];
+          const alts = Array.from(res, a => a.transcript);
+          if (res.isFinal) h.final(alts); else h.partial(alts.join(' | '));
+        }
       };
-      r.onerror = e => { if (/not-allowed|service-not-allowed|audio-capture/.test(e.error)) micOff = true; h.fail(e.error); };
+      r.onerror = e => { if (/not-allowed|service-not-allowed|audio-capture/.test(e.error)) micOff = true; if (e.error !== 'no-speech' && e.error !== 'aborted') h.fail(e.error); };
       r.onend = () => h.end();
       r.start(); recog = r;
-      setTimeout(() => { try { r.stop(); } catch { } }, 7000);
+      setTimeout(() => { try { if (recog === r) r.stop(); } catch { } }, LISTEN_MS);
     } catch (e) { micOff = true; h.fail('error'); }
   }
-  function stopListen() { lis = null; try { recog?.abort(); } catch { } try { dict?.stop().catch(() => { }); } catch { } }
+  function stopListen() { lis = null; try { recog?.abort(); } catch { } recog = null; try { dict?.stop().catch(() => { }); } catch { } }
 
-  const norm = s => s.toLowerCase().replace(/[.,!?;:„“"'()\-]/g, ' ').split(/\s+/).filter(Boolean);
-  function matchLetter(alts, L) {
-    const ok = new Set(VAR[L].split(' '));
-    const l = L.toLowerCase();
-    return alts.some(a => norm(a).some((t, i) => ok.has(t) || (t.length >= 2 && [...t].every(c => c === l)) || (i === 0 && t[0] === l && t.length <= 2)));
-  }
+  const norm = s => s.toLowerCase().replace(/[.,!?;:„“"'()|\-]/g, ' ').split(/\s+/).filter(Boolean);
   const lev = (a, b) => {
     const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
     for (let j = 1; j <= b.length; j++) d[0][j] = j;
     for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     return d[a.length][b.length];
   };
+  // Kölner Phonetik: gleich klingende deutsche Wörter bekommen denselben Code
+  function koeln(s) {
+    s = s.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 's').replace(/[^a-z]/g, '');
+    let c = '';
+    for (let i = 0; i < s.length; i++) {
+      const x = s[i], p = s[i - 1] || '#', n = s[i + 1] || '#';
+      let k;
+      if ('aeijouy'.includes(x)) k = '0';
+      else if (x === 'h') k = '-';
+      else if (x === 'b') k = '1';
+      else if (x === 'p') k = n === 'h' ? '3' : '1';
+      else if (x === 'd' || x === 't') k = 'csz'.includes(n) ? '8' : '2';
+      else if ('fvw'.includes(x)) k = '3';
+      else if ('gkq'.includes(x)) k = '4';
+      else if (x === 'c') k = i === 0 ? ('ahkloqrux'.includes(n) ? '4' : '8') : ('sz'.includes(p) ? '8' : 'ahkoqux'.includes(n) ? '4' : '8');
+      else if (x === 'x') k = 'ckq'.includes(p) ? '8' : '48';
+      else if (x === 'l') k = '5';
+      else if (x === 'm' || x === 'n') k = '6';
+      else if (x === 'r') k = '7';
+      else k = '8';
+      c += k;
+    }
+    c = c.replace(/-/g, '').replace(/(.)\1+/g, '$1');
+    return c ? c[0] + c.slice(1).replace(/0/g, '') : '';
+  }
+  const LOOSE = () => O.strict !== 'strict';
+  function matchLetter(alts, L) {
+    const ok = new Set(VAR[L].split(' '));
+    const l = L.toLowerCase(), code = koeln(NAME[L]);
+    return alts.some(a => {
+      const t = norm(a);
+      if (O.strict === 'any' && t.length) return true;
+      return t.some((x, i) =>
+        ok.has(x)
+        || (x.length >= 2 && [...x].every(c => c === l))                    // "mmm", "sss"
+        || (i === 0 && x[0] === l && x.length <= 2)
+        || (LOOSE() && code.length >= 2 && koeln(x) === code)               // "am" ≈ "Emm", "is" ≈ "Ess"
+        || (LOOSE() && x === EX[L].toLowerCase()));                         // "M wie Mond"
+    });
+  }
   function matchWord(alts, W) {
-    const w = W.toLowerCase();
-    return alts.some(a => { const t = norm(a); return t.join('').includes(w) || t.some(x => x === w || (w.length >= 4 && lev(x, w) <= 1)); });
+    const w = W.toLowerCase(), code = koeln(w);
+    return alts.some(a => {
+      const t = norm(a);
+      if (O.strict === 'any' && t.length) return true;
+      if (t.join('').includes(w)) return true;
+      return t.some(x => x === w
+        || (LOOSE() && koeln(x) === code && lev(x, w) <= 2)
+        || (LOOSE() && w.length >= 3 && x[0] === w[0] && lev(x, w) <= 1)
+        || (w.length >= 5 && lev(x, w) <= 2));
+    });
   }
 
   /* ---------- Klänge ---------- */
@@ -291,16 +377,23 @@
     if (m) m.onclick = () => {
       if (m.classList.contains('on')) { stopListen(); m.classList.remove('on'); return; }
       m.classList.add('on'); heard.textContent = 'Ich höre zu …';
-      let got = false;
+      let got = false, said = '';
+      const win = () => { if (got) return; got = true; stopListen(); m.classList.remove('on'); onOk(); };
       listen({
-        partial: t => { heard.textContent = '„' + t + '“'; },
+        // schon Zwischenergebnisse prüfen: oft steht dort der richtige Buchstabe
+        partial: t => { if (got) return; heard.textContent = '„' + t.split(' | ')[0] + '“'; if (check(t.split(' | '))) win(); },
         final: alts => {
-          if (got) return; got = true;
-          stopListen(); m.classList.remove('on');
-          if (check(alts)) onOk();
-          else { heard.textContent = 'Ich habe „' + alts[0] + '“ gehört.'; onMiss(); }
+          if (got) return;
+          if (check(alts)) return win();
+          said = alts[0] || said; heard.textContent = '„' + said + '“ … sag es nochmal laut!';
         },
-        end: () => { m.classList.remove('on'); if (!got && lis) { heard.textContent = 'Ich habe nichts gehört. Nochmal!'; lis = null; } },
+        end: () => {
+          m.classList.remove('on');
+          if (got || !lis) return;
+          lis = null; got = true;
+          if (said) { heard.textContent = 'Ich habe „' + said + '“ verstanden.'; onMiss(); }
+          else heard.textContent = 'Ich habe nichts gehört. Drück nochmal und sprich ganz laut!';
+        },
         fail: code => {
           m.classList.remove('on'); lis = null;
           heard.textContent = micOff ? 'Das Mikrofon geht hier nicht. Ein Erwachsener drückt unten.' : 'Ich habe nichts gehört. Nochmal!';
@@ -377,11 +470,14 @@
   }
   async function spell(W, my) {
     const bs = [...task.querySelectorAll('.word button')];
+    const step = 900 / O.rate;
+    const p = say([...W].map(c => NAME[c]).join(' … ') + '.', false);
     for (let i = 0; i < bs.length; i++) {
       if (my !== gen) return;
       bs.forEach(x => x.classList.remove('lit')); bs[i].classList.add('lit');
-      await say(NAME[W[i]], false); await wait(150);
+      await wait(step);
     }
+    await p;
     bs.forEach(x => x.classList.remove('lit'));
   }
 
@@ -614,7 +710,14 @@
   }
 
   function renderParents() {
-    $('oMic').checked = O.mic; $('oVoice').checked = O.voice;
+    $('oMic').checked = O.mic; $('oVoice').checked = O.voice; $('oStrict').value = O.strict;
+    loadVoices();
+    $('vInfo').textContent = engine === 'claude' ? 'Es liest immer dieselbe deutsche Claude-Stimme vor.'
+      : deV ? `Es liest immer dieselbe deutsche Stimme vor: ${deV.name}.`
+        : 'Keine deutsche Vorlesestimme gefunden. Bitte in Chrome oder Edge öffnen oder auf dem Gerät eine deutsche Sprachausgabe installieren.';
+    $('vRow').hidden = engine === 'claude' || voices.length < 2;
+    $('oVname').innerHTML = voices.map(v => `<option>${v.name.replace(/[<>&"]/g, '')}</option>`).join('');
+    if (deV) $('oVname').value = deV.name.replace(/[<>&"]/g, '');
     $('oRate').value = String(O.rate); $('oLen').value = String(O.len); $('oWords').value = O.words;
     $('letterGrid').innerHTML = ALL.map(L => `<button class="${O.letters.includes(L) ? 'on' : ''}" data-l="${L}" aria-pressed="${O.letters.includes(L)}">${L}</button>`).join('');
     $('letterGrid').querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -627,6 +730,8 @@
     $('stats').innerHTML = keys.length ? keys.map(k => { const s = ST[k]; const name = k.startsWith('w:') ? k.slice(2) : k; return `<span class="${s.bad > s.ok ? 'weak' : ''}">${name}: ${s.ok} richtig, ${s.bad} geübt</span>`; }).join('') : '<span>Noch keine Runde gespielt.</span>';
   }
   $('oMic').onchange = e => { O.mic = e.target.checked; micOff = false; store('maxi-opts', O); };
+  $('oStrict').onchange = e => { O.strict = e.target.value; store('maxi-opts', O); };
+  $('oVname').onchange = e => { O.vname = e.target.value; deV = voices.find(v => v.name.replace(/[<>&"]/g, '') === O.vname) || deV; store('maxi-opts', O); say('Hallo Maxi! So klinge ich.', false); renderParents(); };
   $('oVoice').onchange = e => { O.voice = e.target.checked; if (!O.voice) stopSpeech(); store('maxi-opts', O); };
   $('oRate').onchange = e => { O.rate = +e.target.value; store('maxi-opts', O); };
   $('oLen').onchange = e => { O.len = +e.target.value; store('maxi-opts', O); };
