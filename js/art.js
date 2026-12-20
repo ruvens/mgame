@@ -14,6 +14,7 @@
       <feComposite in="ga" in2="d" operator="in" result="gi"/>
       <feMerge><feMergeNode in="d"/><feMergeNode in="gi"/></feMerge>
     </filter>
+    <filter id="grey" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".12"/><feComponentTransfer><feFuncR type="linear" slope=".85" intercept=".06"/><feFuncG type="linear" slope=".85" intercept=".06"/><feFuncB type="linear" slope=".9" intercept=".08"/></feComponentTransfer></filter>
     <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
     <filter id="paper" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="4" seed="11" result="n"/>
@@ -479,11 +480,11 @@
 
   /* ---------- Szene zusammensetzen ---------- */
   // cast: [[figur, x, y, scale, opts, flip, id]]
-  A.scene = (name, cast = []) => {
+  A.scene = (name, cast = [], opt = {}) => {
     const actors = cast.map(([f, x, y, s = 1, o = {}, flip = false, id = f]) =>
       `<g class="actor" id="a-${id}" transform="translate(${x},${y})"><g class="pose" style="transform-box:fill-box;transform-origin:50% 100%"><g transform="scale(${flip ? -s : s},${s})" filter="url(#wc)">${F[f](o)}</g></g></g>`).join('');
     return `<svg viewBox="0 0 1200 675" preserveAspectRatio="xMidYMax slice" role="img">
-      <g filter="url(#wc)"><g transform="translate(-14,-10) scale(1.024,1.03)">${(BG[name] || BG.meadow)()}</g></g>${actors}${paperOverlay()}</svg>`;
+      <g${opt.grey ? ' filter="url(#grey)"' : ''}><g filter="url(#wc)"><g transform="translate(-14,-10) scale(1.024,1.03)">${(BG[name] || BG.meadow)()}</g></g></g>${actors}${opt.extra || ''}${paperOverlay()}</svg>`;
   };
 
   /* ---------- Wort-Bilder (viewBox 0 0 100 100) ---------- */
@@ -507,7 +508,7 @@
     OPA: `<circle cx="50" cy="40" r="20" fill="#f6c9a6"/><path d="M30,32 q20,-20 40,0" stroke="#d8d8e0" stroke-width="6" fill="none"/><path d="M36,50 q14,18 28,0 q-14,6 -28,0z" fill="#e8e8ee"/><circle cx="43" cy="38" r="3" fill="#2a1c10"/><circle cx="57" cy="38" r="3" fill="#2a1c10"/><path d="M24,96 q0,-34 26,-34 q26,0 26,34z" fill="#3a7a5a"/><path d="M28,20 h44 v-8 h-44z" fill="#6a4a2a"/>`
   };
   A.word = w => `<svg viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#wc)">${I[w] || ''}</g></svg>`;
-  A.words = Object.keys(I);
+  A.I = I;
 
   /* Figur einzeln (für Auswahlkarten) */
   A.figure = (f, o = {}, vb = '-140 -360 280 380') => `<svg viewBox="${vb}" aria-hidden="true"><g filter="url(#wc)">${F[f](o)}</g></svg>`;
@@ -527,6 +528,20 @@
     sword: `<svg viewBox="0 0 64 64"><path d="M44 6l14 0 0 14-26 26-14-14z" fill="#dfe6ee" stroke="#5a6472" stroke-width="3"/><path d="M14 36l14 14M10 44l10 10" stroke="#d08a12" stroke-width="7" stroke-linecap="round"/><circle cx="8" cy="56" r="5" fill="#d08a12"/></svg>`,
     magic: `<svg viewBox="0 0 64 64"><path d="M10 50C22 44 30 44 32 48V14c-2-4-10-4-22 2z" fill="#fff8e6" stroke="#8a5a30" stroke-width="3"/><path d="M54 50c-12-6-20-6-22-2V14c2-4 10-4 22 2z" fill="#fff8e6" stroke="#8a5a30" stroke-width="3"/><path d="M46 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#f0b429"/><path d="M16 24h10M16 32h8M38 24h10M38 32h8" stroke="#2f5fb3" stroke-width="3" stroke-linecap="round"/></svg>`
   };
+  Object.assign(A.icon, {
+    gem: `<svg viewBox="0 0 48 48"><path d="M14 6h20l10 12-20 26L4 18z" fill="#4fc3f7" stroke="#1d5f8a" stroke-width="2.5" stroke-linejoin="round"/><path d="M4 18h40M14 6l4 12 6 26M34 6l-4 12-6 26M18 18l6-12 6 12" stroke="#1d5f8a" stroke-width="1.6" fill="none"/><path d="M12 10l4 6" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`,
+    shield: `<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5.5-3.6 9.3-8 11-4.4-1.7-8-5.5-8-11V5z" fill="currentColor"/></svg>`,
+    map: `<svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="currentColor" opacity=".35"/><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>`,
+    chest: `<svg viewBox="0 0 48 48"><path d="M6 20h36v20H6z" fill="#a8642a" stroke="#5a3210" stroke-width="2.5"/><path d="M6 20c0-8 6-12 18-12s18 4 18 12z" fill="#c47a36" stroke="#5a3210" stroke-width="2.5"/><path d="M6 24h36M14 9v31M34 9v31" stroke="#f0b429" stroke-width="3"/><rect x="20" y="20" width="8" height="9" rx="2" fill="#f0b429" stroke="#5a3210" stroke-width="2"/></svg>`,
+    album: `<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="currentColor" opacity=".35"/><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 7.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1L12 14.6l-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z" fill="currentColor"/></svg>`,
+    helm: `<svg viewBox="0 0 24 24"><path d="M4 20v-7a8 8 0 0 1 16 0v7z" fill="currentColor"/><path d="M8 13h8M12 9v7" stroke="#1d3768" stroke-width="2" stroke-linecap="round"/><path d="M12 5c1-3 4-3 5-2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+    moon: `<svg viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 13A7 7 0 0 1 15 3z" fill="currentColor"/></svg>`,
+    clap: `<svg viewBox="0 0 64 64"><path d="M20 54c-8-6-12-14-10-22l6-14c1-3 5-2 5 1l-1 9 10-16c2-3 6-1 5 2l-6 12 10-12c2-3 6-1 5 2l-8 12 8-8c2-2 5 0 4 3l-8 12c-5 9-12 21-20 19z" fill="#f6c9a6" stroke="#8a5a3a" stroke-width="2.5" stroke-linejoin="round"/><path d="M44 8l4-4M52 14l6-2M50 22l6 2" stroke="#f0b429" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+    play: `<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>`
+  });
 
+  // Für Erweiterungen (art2.js): Figuren, Hintergründe und Bausteine offenlegen
+  A.F = F; A.BG = BG;
+  A.h = { cloud, tree, pine, flowers, grassTufts, flag, castle, torch, stars, hills, paperOverlay };
   window.ART = A;
 })();
