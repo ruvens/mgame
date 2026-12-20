@@ -30,7 +30,7 @@
   /* ---------- Speicher ---------- */
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ? Object.assign(structuredClone(d), v) : structuredClone(d); } catch { return structuredClone(d); } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-  const DEF = { mic: true, strict: 'loose', voice: true, rate: 0.9, len: 1, words: 'all', letters: 'ABDEFHILMNOPRSTU'.split('') };
+  const DEF = { mic: true, strict: 'loose', voice: true, engine: 'auto', rate: 0.9, len: 1, words: 'all', letters: 'ABDEFHILMNOPRSTU'.split('') };
   const O = load('maxi-opts', DEF);
   let ST = load('maxi-stats', {});
   const fresh = () => ({ node: 'intro1', ti: 0, stars: 0, freed: [], pet: null, path: null, helped: null, shield: false, fog: null, boost: 0, ending: null, kato: null, katoMax: 6, t0: Date.now(), last: [] });
@@ -39,9 +39,9 @@
 
   /* ---------- Stimme ----------
      Es spricht immer nur EINE deutsche Stimme. Welche, wird einmal festgelegt
-     (Claude-Stimme, sonst eine deutsche Browser-Stimme) und danach nie gemischt. */
+     (Claude-Stimme, sonst eine feste deutsche Gerätestimme) und danach nie gewechselt. */
   let tts = null, dict = null, micOff = false, sayN = 0, lastSay = '';
-  let engine = null;           // 'claude' | 'browser' | 'none' – einmal gewählt, dann fest
+  let engine = null;           // 'claude' | 'browser' – einmal gewählt, dann fest
   const ttsReady = window.claude?.use
     ? window.claude.use('tts').then(t => { tts = t; return t; }).catch(() => null)
     : Promise.resolve(null);
@@ -54,42 +54,75 @@
       d.onState(e => { if (e.state === 'idle') lis?.end(); });
     }).catch(() => { });
   }
+
+  // Gerätestimmen kommen oft erst nach einer Weile – darauf warten, dann EINE Stimme fest wählen
   let voices = [], deV = null;
-  const loadVoices = () => {
-    voices = (window.speechSynthesis?.getVoices() || []).filter(v => /^de([-_]|$)/i.test(v.lang));
-    // eine feste Stimme merken, damit nicht zwischen Stimmen gewechselt wird
-    if (!deV || !voices.includes(deV)) {
-      deV = voices.find(v => v.name === O.vname)
-        || voices.find(v => /google/i.test(v.name))
-        || voices.find(v => /anna|helena|katja|petra|marlene|vicki|hedda|conrad|katharina/i.test(v.name))
-        || voices.find(v => v.localService) || voices[0] || null;
-    }
-  };
-  if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  const ss = window.speechSynthesis;
+  const rank = v => /google/i.test(v.name) ? 0 : /natural|online|neural|premium|enhanced/i.test(v.name) ? 1
+    : /anna|helena|katja|hedda|petra|marlene|vicki|katharina|amala|seraphina/i.test(v.name) ? 2 : v.localService ? 3 : 4;
+  function loadVoices() {
+    voices = (ss?.getVoices() || []).filter(v => /^de([-_]|$)/i.test(v.lang));
+    if (deV) { deV = voices.find(v => v.name === deV.name) || deV; return; }   // nie wechseln
+  }
+  function pinVoice() {
+    loadVoices();
+    if (deV || !voices.length) return deV;
+    deV = voices.find(v => v.name === O.vname) || voices.slice().sort((a, b) => rank(a) - rank(b))[0];
+    if (deV && O.vname !== deV.name) { O.vname = deV.name; store('maxi-opts', O); }
+    return deV;
+  }
+  const voicesReady = new Promise(res => {
+    if (!ss) return res();
+    loadVoices(); if (voices.length) return setTimeout(res, 600);   // kurz warten, falls noch Netzstimmen kommen
+    ss.addEventListener?.('voiceschanged', () => { loadVoices(); if (voices.length) setTimeout(res, 400); });
+    setTimeout(res, 3000);
+  });
 
   async function chooseEngine() {
     if (engine) return engine;
-    const t = await Promise.race([ttsReady, wait(8000).then(() => null)]);
-    if (engine) return engine;
-    loadVoices();
-    engine = t ? 'claude' : deV ? 'browser' : 'none';
+    if (O.engine !== 'device') {
+      const t = await Promise.race([ttsReady, wait(8000).then(() => null)]);
+      if (t && !engine) engine = 'claude';
+    }
+    if (!engine) { await voicesReady; pinVoice(); engine = 'browser'; }
     return engine;
   }
   chooseEngine();
 
-  function browserSay(text, done) {
-    const ss = window.speechSynthesis;
-    if (!ss || !deV) return done();          // nie eine nicht-deutsche Stimme benutzen
-    ss.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.voice = deV; u.lang = deV.lang; u.rate = O.rate; u.pitch = 1.05;
-    u.onend = done; u.onerror = done;
-    ss.speak(u);
+  // Manche Browser sprechen erst, wenn einmal direkt nach einem Tipp gesprochen wurde
+  let unlocked = false;
+  function unlockSpeech() {
+    if (unlocked || !ss) return; unlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'de-DE'; ss.speak(u); } catch { }
+  }
+  addEventListener('pointerdown', unlockSpeech, { capture: true, once: true });
+  addEventListener('keydown', unlockSpeech, { capture: true, once: true });
+
+  // Text so vorbereiten, dass er wie ein Erzähltext klingt (keine Sprecher-Zeichen wie „Kato: …“)
+  const clean = t => t.replace(/[„“"»«]/g, '').replace(/\s*…\s*/g, ', ').replace(/\s*:\s*/g, ', ').replace(/\s+/g, ' ').trim();
+
+  function browserSay(text, done, n) {
+    if (!ss) return done();
+    pinVoice();
+    if (!deV) return done();                  // nie eine nicht-deutsche Stimme benutzen
+    ss.cancel(); try { ss.resume(); } catch { }
+    // in Sätze teilen: lange Texte brechen in Chrome sonst nach ~15 s ab
+    const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
+    let i = 0;
+    const next = () => {
+      if (n !== sayN) return done();
+      if (i >= parts.length) return done();
+      const u = new SpeechSynthesisUtterance(parts[i++].trim());
+      u.voice = deV; u.lang = deV.lang; u.rate = O.rate; u.pitch = 1.05;
+      u.onend = next; u.onerror = e => (e.error === 'interrupted' || e.error === 'canceled') ? done() : next();
+      ss.speak(u);
+    };
+    next();
   }
   function stopSpeech() {
     sayN++;
     try { tts?.stop(); } catch { }
-    try { window.speechSynthesis?.cancel(); } catch { }
+    try { ss?.cancel(); } catch { }
   }
   async function claudeSay(text, n) {
     for (let i = 0; i < 4; i++) {
@@ -98,9 +131,9 @@
       catch (e) {
         const c = e?.code || '';
         if (/rate|busy/.test(c)) { await wait(1200 + i * 900); continue; }   // kurz warten, gleiche Stimme
-        if (c === 'not_granted') {                                            // Stimme ganz abgeschaltet
-          loadVoices(); engine = deV ? 'browser' : 'none';
-          if (engine === 'browser' && n === sayN) await new Promise(r => browserSay(text, r));
+        if (c === 'not_granted') {                                            // Claude-Stimme ganz abgeschaltet
+          engine = 'browser';
+          if (n === sayN) await new Promise(r => browserSay(text, r, n));
         }
         return;
       }
@@ -109,16 +142,16 @@
   function say(text, remember = true) {
     if (remember) lastSay = text;
     if (!O.voice) return wait(Math.min(2500, 400 + text.length * 30));
+    const t = clean(text);
     const n = ++sayN;
     return new Promise(async res => {
       let ok = false;
       const done = () => { if (!ok) { ok = true; res(); } };
       const e = await chooseEngine();
       if (n !== sayN) return done();
-      setTimeout(done, 2500 + text.length * 110 / O.rate);
-      if (e === 'claude') claudeSay(text, n).then(done);
-      else if (e === 'browser') browserSay(text, done);
-      else setTimeout(done, Math.min(2500, 400 + text.length * 30));
+      setTimeout(done, 3000 + t.length * 120 / O.rate);
+      if (e === 'claude') claudeSay(t, n).then(done);
+      else browserSay(t, done, n);
     });
   }
 
@@ -712,9 +745,11 @@
   function renderParents() {
     $('oMic').checked = O.mic; $('oVoice').checked = O.voice; $('oStrict').value = O.strict;
     loadVoices();
-    $('vInfo').textContent = engine === 'claude' ? 'Es liest immer dieselbe deutsche Claude-Stimme vor.'
-      : deV ? `Es liest immer dieselbe deutsche Stimme vor: ${deV.name}.`
-        : 'Keine deutsche Vorlesestimme gefunden. Bitte in Chrome oder Edge öffnen oder auf dem Gerät eine deutsche Sprachausgabe installieren.';
+    $('oEngine').value = O.engine;
+    $('eRow').hidden = !tts;
+    $('vInfo').textContent = engine === 'claude' ? 'Es liest immer dieselbe Claude-Stimme vor.'
+      : deV ? `Es liest immer dieselbe Stimme des Geräts vor: ${deV.name}.`
+        : voices.length ? '' : 'Auf diesem Gerät wurde keine deutsche Stimme gefunden. Bitte in Chrome, Edge oder Safari öffnen oder in den Systemeinstellungen eine deutsche Sprachausgabe installieren.';
     $('vRow').hidden = engine === 'claude' || voices.length < 2;
     $('oVname').innerHTML = voices.map(v => `<option>${v.name.replace(/[<>&"]/g, '')}</option>`).join('');
     if (deV) $('oVname').value = deV.name.replace(/[<>&"]/g, '');
@@ -731,6 +766,7 @@
   }
   $('oMic').onchange = e => { O.mic = e.target.checked; micOff = false; store('maxi-opts', O); };
   $('oStrict').onchange = e => { O.strict = e.target.value; store('maxi-opts', O); };
+  $('oEngine').onchange = e => { O.engine = e.target.value; engine = null; store('maxi-opts', O); chooseEngine().then(() => { renderParents(); say('Hallo Maxi! So klinge ich.', false); }); };
   $('oVname').onchange = e => { O.vname = e.target.value; deV = voices.find(v => v.name.replace(/[<>&"]/g, '') === O.vname) || deV; store('maxi-opts', O); say('Hallo Maxi! So klinge ich.', false); renderParents(); };
   $('oVoice').onchange = e => { O.voice = e.target.checked; if (!O.voice) stopSpeech(); store('maxi-opts', O); };
   $('oRate').onchange = e => { O.rate = +e.target.value; store('maxi-opts', O); };
@@ -739,8 +775,8 @@
   $('bReset').onclick = () => { ST = {}; store('maxi-stats', ST); renderParents(); };
   $('bClose').onclick = () => { $('parents').hidden = true; };
   $('bParents').onclick = $('bGear').onclick = () => { renderParents(); $('parents').hidden = false; };
-  $('bStart').onclick = () => { sfx('tap'); newGame(); };
-  $('bResume').onclick = () => { sfx('tap'); resume(); };
+  $('bStart').onclick = () => { unlockSpeech(); sfx('tap'); newGame(); };
+  $('bResume').onclick = () => { unlockSpeech(); sfx('tap'); resume(); };
   $('bHome').onclick = () => showStart();
   $('bSay').onclick = () => { if (lastSay) say(lastSay); };
 
