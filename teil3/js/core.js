@@ -154,19 +154,43 @@ window.G = {};
   // Text so vorbereiten, dass er wie ein Erzähltext klingt (keine Sprecher-Zeichen wie „Kato: …“)
   const clean = t => t.replace(/[„“"»«]/g, '').replace(/\s*…\s*/g, ', ').replace(/\s*:\s*/g, ', ').replace(/\s+/g, ' ').trim();
 
-  function browserSay(text, done, n) {
+  /* ---------- Figuren-Stimmen ----------
+     In den Texten steht wörtliche Rede als «figur|Text». Der Erzähler spricht ohne
+     eigene Stimmwahl (wie bisher), jede Figur bekommt eine eigene Stimme und ein eigenes Tempo.
+     v: Claude-Stimme, r: Tempo (mal Grundtempo), p: Tonhöhe für Gerätestimmen. */
+  const SPK = {
+    eren: { v: 'airy', r: 1.1, p: 1.3 }, michi: { v: 'airy', r: 1.2, p: 1.6 }, fips: { v: 'airy', r: 1.2, p: 1.5 },
+    bodo: { v: 'airy', r: .95, p: 1.2 }, anni: { v: 'glassy', r: 1.05, p: 1.25 }, pet: { v: 'glassy', r: 1.12, p: 1.45 },
+    nudelius: { v: 'glassy', r: .88, p: .8 }, kunibert: { v: 'rounded', r: 1, p: .9 }, harald: { v: 'rounded', r: .85, p: .55 },
+    babadook: { v: 'rounded', r: .75, p: .45 }, kato: { v: 'rounded', r: .95, p: .7 }, wiking: { v: 'rounded', r: .92, p: .7 },
+    schmied: { v: 'rounded', r: .9, p: .6 }
+  };
+  const SEG = /«(\w+)\|([^»]*)»/g;
+  const plain = t => String(t).replace(SEG, '„$2“');
+  const hasWord = t => /[A-Za-zÄÖÜäöüß0-9]/.test(t);
+  function segments(t) {
+    const out = []; let i = 0, m; SEG.lastIndex = 0;
+    while ((m = SEG.exec(t))) { if (m.index > i) out.push({ w: null, t: t.slice(i, m.index) }); out.push({ w: SPK[m[1]] ? m[1] : null, t: m[2] }); i = SEG.lastIndex; }
+    if (i < t.length) out.push({ w: null, t: t.slice(i) });
+    return out.map(x => ({ w: x.w, t: clean(x.t) })).filter(x => hasWord(x.t));
+  }
+  const clampR = r => Math.max(.7, Math.min(1.5, r));
+
+  function browserSay(segs, done, n) {
     if (!ss) return done();
     pinVoice();
     if (!deV) return done();                  // nie eine nicht-deutsche Stimme benutzen
     ss.cancel(); try { ss.resume(); } catch { }
     // in Sätze teilen: lange Texte brechen in Chrome sonst nach ~15 s ab
-    const parts = text.match(/[^.!?]+[.!?]*/g) || [text];
+    const parts = [];
+    segs.forEach(sg => (sg.t.match(/[^.!?]+[.!?]*/g) || [sg.t]).forEach(x => { if (hasWord(x)) parts.push({ t: x.trim(), sp: SPK[sg.w] }); }));
     let i = 0;
     const next = () => {
       if (n !== sayN) return done();
       if (i >= parts.length) return done();
-      const u = new SpeechSynthesisUtterance(parts[i++].trim());
-      u.voice = deV; u.lang = deV.lang; u.rate = O.rate; u.pitch = 1.05;
+      const pt = parts[i++];
+      const u = new SpeechSynthesisUtterance(pt.t);
+      u.voice = deV; u.lang = deV.lang; u.rate = O.rate * (pt.sp ? pt.sp.r : 1); u.pitch = pt.sp ? pt.sp.p : 1.05;
       u.onend = next; u.onerror = e => (e.error === 'interrupted' || e.error === 'canceled') ? done() : next();
       ss.speak(u);
     };
@@ -177,17 +201,29 @@ window.G = {};
     try { tts?.stop(); } catch { }
     try { ss?.cancel(); } catch { }
   }
-  async function claudeSay(text, n) {
+  async function speakLines(lines, n) {
     for (let i = 0; i < 4; i++) {
-      if (n !== sayN) return;
-      try { await tts.speak([{ text, language: 'de' }], { language: 'de', rate: O.rate }); return; }
+      if (n !== sayN) return false;
+      try { await tts.speak(lines, { language: 'de', rate: O.rate }); return true; }
       catch (e) {
         const c = e?.code || '';
         if (/rate|busy|upstream/.test(c)) { await wait(e?.retryAfterMs || 1200 + i * 900); continue; }   // warten, gleiche Stimme
         if (c === 'not_granted' || c === 'unavailable') engine = 'none';   // abgeschaltet: still bleiben, keine andere Stimme
-        return;
+        return false;
       }
     }
+    return false;
+  }
+  // Erzähler-Zeilen stehen immer vorne in einer Lesung, damit sie die gewohnte Stimme behalten.
+  async function claudeSay(segs, n) {
+    const readings = []; let cur = null;
+    for (const sg of segs) {
+      if (!cur || (!sg.w && cur.voiced)) { cur = { lines: [], voiced: false }; readings.push(cur); }
+      const line = { text: sg.t, language: 'de' }, sp = SPK[sg.w];
+      if (sp) { line.voice = sp.v; line.rate = clampR(O.rate * sp.r); cur.voiced = true; }
+      cur.lines.push(line);
+    }
+    for (const r of readings) if (!(await speakLines(r.lines, n))) return;
   }
   let speaking = 0;
   function say(text, remember = true) {
@@ -195,7 +231,7 @@ window.G = {};
     if (remember) lastSay = text;
     if (pendingPraise) { text = pendingPraise + ' ' + text; pendingPraise = ''; }
     if (!O.voice) return wait(Math.min(2500, 400 + text.length * 30));
-    const t = clean(text);
+    const segs = segments(text), t = clean(plain(text));
     const n = ++sayN;
     return new Promise(async res => {
       let ok = false;
@@ -204,8 +240,8 @@ window.G = {};
       const e = await chooseEngine();
       if (n !== sayN) return done();
       setTimeout(done, 3000 + t.length * 120 / O.rate);
-      if (e === 'claude') claudeSay(t, n).then(done);
-      else if (e === 'browser') browserSay(t, done, n);
+      if (e === 'claude') claudeSay(segs, n).then(done);
+      else if (e === 'browser') browserSay(segs, done, n);
       else done();
     });
   }
@@ -342,7 +378,7 @@ window.G = {};
 
 
   /* ---------- Zugriff für die anderen Dateien ---------- */
-  Object.assign(G, { say, stopSpeech, listen, stopListen, matchLetter, matchWord, sfx, unlockSpeech, chooseEngine, tone });
+  Object.assign(G, { plain, say, stopSpeech, listen, stopListen, matchLetter, matchWord, sfx, unlockSpeech, chooseEngine, tone });
   G.canListen = () => canListen();
   G.isSpeaking = () => !!speaking && O.voice;
   G.vc = {
@@ -430,7 +466,7 @@ window.G = {};
 
   /* ---------- Panel-Helfer ---------- */
   G.gen = 0;
-  const setText = G.setText = t => { $('text').textContent = t; };
+  const setText = G.setText = t => { $('text').textContent = G.plain(t); };
   const task = G.task = $('task'), ctrl = $('ctrl');
   task.addEventListener('click', e => { if (task.inert) { e.stopPropagation(); e.preventDefault(); } }, true);
   G.clear = () => { task.inert = false; task.className = ''; task.innerHTML = ''; ctrl.innerHTML = ''; $('panel').scrollTop = 0; };
@@ -466,20 +502,28 @@ window.G = {};
     'Super gemacht, tapferer Ritter!', 'Richtig! Das hast du toll gemacht!', 'Das stimmt! Du bist ein kluger Ritter!', 'Das ist richtig! Bravo, Maxi!',
     'Richtig! Du bist ritterstark!', 'Das war spitze, Maxi!', 'Ganz genau! Wunderbar!', `Richtig! Da freut sich ${G.petName()} aber!`,
     'Das hast du klasse gemacht!', 'Richtig! Du bist ein echter Held!', 'Genau richtig! Hurra!', 'Das ist richtig! Dein Schwert funkelt vor Freude!',
-    ...(G.P.michi ? ['Richtig! Michi jubelt: Mein großer Bruder ist der Beste!', 'Super! Michi klatscht in die Hände!'] : [])
+    ...(G.P.michi ? ['Richtig! Michi jubelt: «michi|Mein großer Bruder ist der Beste!»', 'Super! Michi klatscht in die Hände!'] : [])
   ];
+  // Ritter Eren feuert Maxi an (nicht, solange er verzaubert tanzt)
+  const erenHere = () => G.S.eren !== false && !document.getElementById('a-eren')?.classList.contains('dancing') && !!document.getElementById('a-eren');
+  const EREN_PRAISE = ['Richtig! Eren ruft: «eren|Juhu, Maxi, du bist super!»', 'Richtig! Eren staunt: «eren|Wow, das hätte ich nicht gewusst!»',
+    'Genau! Eren jubelt: «eren|Gib mir fünf, Maxi!»', 'Richtig! Eren ruft: «eren|Du bist der klügste Ritter der Welt!»',
+    'Super! Eren fragt: «eren|Wie hast du das so schnell rausgefunden?»', 'Richtig! Eren hüpft: «eren|Hurra! Weiter so!»',
+    'Richtig! Eren lacht: «eren|Zusammen sind wir unschlagbar!»', 'Genau! Eren ruft: «eren|Das merke ich mir!»'];
+  const EREN_COMFORT = ['Das macht nichts! Eren sagt: «eren|Das war echt schwer. Probier es nochmal, ich glaube an dich!»',
+    'Nicht schlimm! Eren flüstert: «eren|Mir passiert das auch ganz oft. Nochmal!»'];
   const SOFT = ['Genau, so ist es! Gut aufgepasst!', 'Das ist richtig! Beim nächsten Mal schaffst du es bestimmt allein.', 'Genau! Zusammen klappt es prima.'];
   const COMFORT = () => [
-    `Das macht nichts! ${G.petName()} sagt: Schau nochmal genau hin.`, 'Das ist nicht schlimm. Versuch es einfach nochmal!',
-    `Das macht gar nichts. ${G.petName()} kuschelt sich an dich: Wir schaffen das zusammen!`, 'Das war knapp! Probier es nochmal.',
-    ...(G.P.michi ? ['Das macht nichts! Michi sagt: Du schaffst das, großer Bruder!'] : [])
+    `Das macht nichts! ${G.petName()} sagt: «pet|Schau nochmal genau hin.»`, 'Das ist nicht schlimm. Versuch es einfach nochmal!',
+    `Das macht gar nichts. ${G.petName()} kuschelt sich an dich: «pet|Wir schaffen das zusammen!»`, 'Das war knapp! Probier es nochmal.',
+    ...(G.P.michi ? ['Das macht nichts! Michi sagt: «michi|Du schaffst das, großer Bruder!»'] : [])
   ];
-  G.praise = () => pick(PRAISE());
-  G.comfort = () => { G.anim('pet', 'jump'); return pick(COMFORT()); };
+  G.praise = () => { if (erenHere() && Math.random() < .3) { G.anim('eren', 'jump'); return pick(EREN_PRAISE); } return pick(PRAISE()); };
+  G.comfort = () => { if (erenHere() && Math.random() < .25) { G.anim('eren', 'jump'); return pick(EREN_COMFORT); } G.anim('pet', 'jump'); return pick(COMFORT()); };
   const MATH = ['plus', 'minus', 'mal', 'zahlen'];
   G.tipLine = (t, cat) => {
-    if (G.P.anni && MATH.includes(cat)) { G.anim('anni', 'jump'); return `Anni hat einen Tipp: ${t}`; }
-    G.anim('pet', 'jump'); return `Hör mal, ${G.petName()} hat einen Tipp: ${t}`;
+    if (G.P.anni && MATH.includes(cat)) { G.anim('anni', 'jump'); return `Anni hat einen Tipp: «anni|${t}»`; }
+    G.anim('pet', 'jump'); return `Hör mal, ${G.petName()} hat einen Tipp: «pet|${t}»`;
   };
   G.helper = cat => (G.P.anni && MATH.includes(cat)) ? 'Anni' : G.petName();
 
@@ -534,7 +578,7 @@ window.G = {};
     const c = coins != null ? coins : shown ? 0 : tries === 0 ? 2 : tries === 1 ? 1 : 0;
     G.addCoins(c, el || task);
     if (!c) { G.P.gems++; G.S.gems++; G.saveP(); flyTo(el || task); }   // auch mit Hilfe gibt es etwas
-    G.anim('pet', 'jump'); G.anim('maxi', 'jump'); G.anim('michi', 'jump'); G.anim('anni', 'jump');
+    G.anim('pet', 'jump'); G.anim('maxi', 'jump'); G.anim('michi', 'jump'); G.anim('anni', 'jump'); G.anim('eren', 'jump');
     G.burst(50, 45);
     task.inert = true;
     let p = praise || (shown ? pick(SOFT) : G.praise());

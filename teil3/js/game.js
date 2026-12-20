@@ -496,7 +496,7 @@
       if (!own) {
         const price = !anni && shopPrice(k, id);
         if (!price) { sfx('tap'); return say(anni ? 'Den Helm findet Maxi noch auf der Reise. Dann darf Anni ihn auch tragen!' : 'Den findest du noch auf deiner Reise. Halte gut Ausschau!'); }
-        if (G.P.coins < price) { sfx('tap'); return say(`Der Schmied sagt: Der ${name} kostet ${G.zw(price)} Goldtaler. Du hast ${G.zw(G.P.coins)}. Sammle noch ein paar Taler bei den Rätseln!`); }
+        if (G.P.coins < price) { sfx('tap'); return say(`Der Schmied sagt: «schmied|Der ${name} kostet ${G.zw(price)} Goldtaler. Du hast ${G.zw(G.P.coins)}. Sammle noch ein paar Taler bei den Rätseln!»`); }
         G.P.coins -= price; addItem(k, id); G.P.eq[k] = id; G.saveP(); G.hud();
         sfx('anvil'); setTimeout(() => sfx('ok'), 300);
         renderArmory();
