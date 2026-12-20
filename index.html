@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ritter Maxi</title>
-<meta name="claude:search" content="Ein Lernspiel für Vorschulkinder als gemaltes Bilderbuch-Abenteuer: Ritter Maxi macht die Generäle des frechen Ritters Kato wieder freundlich – die Hexe im Hexenwald, den Oger in der Ogerhöhle und den Greif am Greifenberg – und holt Farben, Edelsteine und Sterne zurück. Landkarte, Rüstkammer, Sticker-Album, Tier-Begleiter und Ritter-Urkunden. Rätsel zu Buchstaben, Lesen, Silben, Reimen, Anlauten, Zählen, Plus und Minus bis 10, Mustern, Formen, Größen und Unterschieden, mit drei Schwierigkeitsstufen, Bewegungspausen, Zaubersprüchen zum Rufen und Gefühlen. Alles wird vorgelesen. Lernspiel, Vorschule, Ritterspiel.">
+<meta name="claude:search" content="Ein Lernspiel für Vorschulkinder als gemaltes Bilderbuch-Abenteuer: Ritter Maxi befreit gestohlene Buchstaben und tritt gegen den Bösewicht Ritter Kato an. Das Kind spricht Buchstaben laut, liest einfache Wörter und trifft Entscheidungen, die die Geschichte verändern. Aquarell-Illustrationen, Vorlesestimme und Elternbereich mit Buchstabenauswahl. Leselernspiel, Buchstabenspiel, Ritterspiel.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Uncial+Antiqua&display=swap" rel="stylesheet">
@@ -14,15 +14,13 @@
 <div id="app">
   <header id="hud">
     <button id="bHome" class="ib" aria-label="Zur Startseite"></button>
-    <button id="bMap" class="ib" aria-label="Landkarte"></button>
-    <button id="chest" class="pill" aria-label="Schatzkiste und Sticker-Album"><span class="ico"></span><b id="nGems">0</b></button>
-    <div id="lvl" class="lvl" hidden></div>
+    <div id="book" title="Befreite Buchstaben"><span class="ico"></span><b id="nStars">0</b></div>
     <div id="dots" aria-label="Fortschritt"></div>
-    <div id="bossbar" hidden>
-      <span id="bossName"></span><div class="bar magic"><i id="bossHp"></i></div>
+    <div id="duelbar" hidden>
+      <div class="who"><span>Kato</span><div class="bar kato"><i id="katoHp"></i></div></div>
     </div>
     <span class="grow"></span>
-    <button id="bSay" class="ib say" aria-label="Nochmal vorlesen"></button>
+    <button id="bSay" class="ib" aria-label="Nochmal vorlesen"></button>
     <button id="bGear" class="ib" aria-label="Für Eltern"></button>
   </header>
   <main id="stage"><div id="scene"></div><div id="fx"></div></main>
@@ -36,66 +34,24 @@
 <div id="start" class="overlay">
   <div id="startArt"></div>
   <div class="startCard">
-    <h1>Ritter Maxi<br><small>und die Generäle</small></h1>
-    <p id="startTxt">Ritter Kato und seine Generäle haben alle Farben, Edelsteine und Sterne gestohlen. Nur du kannst sie zurückholen!</p>
-    <button id="bStart" class="btn big gold playBtn"></button>
+    <h1>Ritter Maxi<br><small>und der Buchstaben-Dieb</small></h1>
+    <p>Ritter Kato hat alle Buchstaben gestohlen. Nur du kannst sie zurückholen!</p>
+    <div class="row">
+      <button id="bStart" class="btn big gold">Abenteuer starten</button>
+      <button id="bResume" class="btn" hidden>Weiterspielen</button>
+    </div>
     <button id="bParents" class="link">Für Eltern: Einstellungen und Tipps</button>
-  </div>
-</div>
-
-<div id="map" class="overlay screen" hidden>
-  <div class="screenTop"><button class="ib" data-close aria-label="Zurück"></button><h2>Landkarte</h2><span class="grow"></span><button class="ib say" data-say aria-label="Nochmal vorlesen"></button></div>
-  <div id="mapArt"></div>
-  <div id="mapBtns" class="regionBtns"></div>
-  <div class="screenBar">
-    <button class="btn big" id="bArmory"></button>
-    <button class="btn big" id="bAlbum"></button>
-  </div>
-</div>
-
-<div id="armory" class="overlay screen" hidden>
-  <div class="screenTop"><button class="ib" data-close aria-label="Zurück"></button><h2>Rüstkammer</h2><span class="grow"></span><button class="ib say" data-say aria-label="Nochmal vorlesen"></button></div>
-  <div class="armory">
-    <div id="armMaxi"></div>
-    <div id="armRows"></div>
-  </div>
-</div>
-
-<div id="album" class="overlay screen" hidden>
-  <div class="screenTop"><button class="ib" data-close aria-label="Zurück"></button><h2>Album</h2><span class="grow"></span><button class="ib say" data-say aria-label="Nochmal vorlesen"></button></div>
-  <div class="albumBody">
-    <div id="albumChest"></div>
-    <div id="albumStickers"></div>
-    <div id="albumCerts"></div>
-  </div>
-</div>
-
-<div id="nap" class="overlay" hidden>
-  <div id="napArt"></div>
-  <div class="startCard">
-    <h2>Gute Nacht, Ritter Maxi!</h2>
-    <p id="napTxt"></p>
-    <button id="bWake" class="link">Erwachsene: trotzdem weiterspielen</button>
   </div>
 </div>
 
 <div id="parents" class="overlay sheet" hidden>
   <div class="sheetCard">
     <h2>Für Eltern</h2>
-    <p class="hint">Maxi reist auf einer Landkarte zu drei Generälen: Hexenwald (Formen, Muster, Reime, Anlaute), Ogerhöhle (Zählen, Plus und Minus bis 10, Mengen vergleichen) und Greifenberg (Silben, Lesen, Unterschiede, Größen). Danach öffnet sich Katos Burg. Jedes Gebiet dauert ungefähr 10 bis 15 Minuten. Alles wird vorgelesen. Es gibt kein „falsch“: Nach zwei Versuchen gibt das Tier einen Tipp, danach wird die Lösung gezeigt.</p>
-    <p class="hint">Bei „Sag es laut“ hört das Mikrofon zu, wenn der Browser es erlaubt. Sonst – oder wenn die Erkennung danebenliegt – tippen Sie auf „Richtig gesagt“.</p>
-    <h3>Schwierigkeit</h3>
-    <label class="opt">Stufe
-      <select id="oDiff"><option value="auto">automatisch (empfohlen)</option><option value="1">1 Schild – leicht (Zahlen bis 5, kurze Wörter)</option><option value="2">2 Schilde – mittel (Zahlen bis 10)</option><option value="3">3 Schilde – schwer (längere Wörter)</option></select></label>
-    <p class="hint" id="lvInfo"></p>
-    <label class="opt">Rundenlänge
-      <select id="oLen"><option value="0.6">kurz (weniger Rätsel)</option><option value="1">normal</option><option value="1.4">lang (mehr Rätsel)</option></select></label>
-    <label class="opt"><input type="checkbox" id="oNap"> Nach etwa 15 Minuten geht Maxi schlafen (Pause-Erinnerung)</label>
-    <h3>Mikrofon und Stimme</h3>
+    <p class="hint">Eine Runde dauert ungefähr 15 Minuten. Die Geschichte wird vorgelesen. Bei „Sag es laut“ hört das Mikrofon zu, wenn der Browser es erlaubt. Sonst – oder wenn die Erkennung danebenliegt – tippen Sie auf „Richtig gesagt“.</p>
     <label class="opt"><input type="checkbox" id="oMic"> Mikrofon benutzen (Spracherkennung)</label>
     <label class="opt">Wie genau hört das Mikrofon hin?
       <select id="oStrict"><option value="strict">genau</option><option value="loose">kindgerecht (empfohlen)</option><option value="any">jede Antwort zählt</option></select></label>
-    <p class="hint">Kinderstimmen werden von der Spracherkennung oft ungenau verstanden. „Kindgerecht“ akzeptiert ähnlich klingende Antworten, z. B. „am“ für „Emm“. Bei „jede Antwort zählt“ reicht es, laut etwas zu sagen.</p>
+    <p class="hint">Kinderstimmen werden von der Spracherkennung oft ungenau verstanden. „Kindgerecht“ akzeptiert ähnlich klingende Antworten, z. B. „am“ für „Emm“. Bei „jede Antwort zählt“ reicht es, laut etwas zu sagen – Sie entscheiden dann selbst, ob es stimmte.</p>
     <label class="opt"><input type="checkbox" id="oVoice"> Vorlesestimme an</label>
     <label class="opt" id="eRow" hidden>Vorlesestimme
       <select id="oEngine"><option value="auto">Claude-Stimme</option><option value="device">Stimme des Geräts</option></select></label>
@@ -103,15 +59,18 @@
     <p class="hint" id="vInfo"></p>
     <label class="opt">Sprechtempo
       <select id="oRate"><option value="0.8">langsam</option><option value="0.9">gemütlich</option><option value="1">normal</option></select></label>
+    <label class="opt">Rundenlänge
+      <select id="oLen"><option value="0.6">kurz (ca. 8 Min.)</option><option value="1">normal (ca. 15 Min.)</option><option value="1.4">lang (ca. 20 Min.)</option></select></label>
+    <label class="opt">Wörter
+      <select id="oWords"><option value="short">nur kurze (EI, HUT, EIS …)</option><option value="all">auch längere (HAUS, SONNE …)</option></select></label>
     <h3>Welche Buchstaben kennt Maxi schon?</h3>
-    <p class="hint">Getippte Buchstaben kommen in den Buchstaben-Rätseln vor. Mindestens 4 auswählen.</p>
+    <p class="hint">Getippte Buchstaben kommen im Spiel vor. Mindestens 4 auswählen.</p>
     <div id="letterGrid"></div>
     <h3>Wie lief es bisher?</h3>
     <div id="stats"></div>
     <div class="row">
       <button id="bClose" class="btn gold">Fertig</button>
       <button id="bReset" class="btn ghost">Statistik löschen</button>
-      <button id="bResetP" class="btn ghost">Spielstand löschen</button>
     </div>
   </div>
 </div>
@@ -119,10 +78,6 @@
 <div id="cert" class="overlay sheet" hidden></div>
 
 <script src="js/art.js"></script>
-<script src="js/art2.js"></script>
-<script src="js/core.js"></script>
-<script src="js/tasks.js"></script>
-<script src="js/story.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

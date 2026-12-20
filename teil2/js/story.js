@@ -27,10 +27,10 @@
 
   const N = G.N = {
     /* ================= PROLOG ================= */
-    p1: { scene: 'castle', cast: () => [MX()], say: 'Das ist Ritter Maxi. Maxi wohnt in einer schönen, bunten Burg im Buchstabenland. Hier lesen alle jeden Abend Geschichten.', next: 'p2' },
+    p1: { scene: 'castle', cast: () => [MX()], say: 'Das ist Ritter Maxi. Seit er die Buchstaben befreit hat, ist das Buchstabenland wieder schön und bunt. Jeden Abend lesen hier alle Geschichten, sogar Ritter Kato.', next: 'p2' },
     p2: {
       scene: 'night', cast: () => [MX(), ['kato', 1040, 560, .45, {}, false, 'gen'], ['hexe', 900, 520, .4, {}, false, 'h'], ['oger', 760, 590, .42, {}, false, 'o'], ['greif', 1110, 300, .4, {}, true, 'g']],
-      say: 'Doch eines Nachts kommt der freche Ritter Kato mit seinen drei Generälen: der Hexe Wanda, dem Oger Olaf und dem Greif Gustav. Sie stehlen alle Farben, alle Edelsteine und alle Sterne!', next: 'p3'
+      say: 'Doch eines Nachts ist Ritter Kato wieder frech geworden! Er kommt mit seinen drei Generälen: der Hexe Wanda, dem Oger Olaf und dem Greif Gustav. Sie stehlen alle Farben, alle Edelsteine und alle Sterne!', next: 'p3'
     },
     p3: { scene: 'castle', grey: true, cast: () => [MX()], say: 'Jetzt ist alles grau und traurig. Aber Maxi ist mutig! Er will die Generäle wieder freundlich machen und alles zurückholen. Ganz ohne Streit, nur mit klugen Rätseln und Zaubersprüchen.', next: 'p4' },
     p4: {
@@ -190,19 +190,19 @@
           { label: 'Allein weiter', sub: '3 Edelsteine', art: fig('maxi', { pose: 'cheer', eq: G.P.eq }, '-120 -330 240 340'), v: 'shield', res: 'Du bist so mutig! Du bekommst drei Edelsteine, und der Nebel verzieht sich.' }]
       })
     },
-    kWin: { scene: 'arena', cast: () => [...cheer(), KATO({ mood: 'sad' })], say: 'Ritter Katos böser Zauber ist verflogen. Er setzt sich hin und schnieft: Ich wollte doch nur auch lesen können. Aber keiner hat es mir beigebracht. Darum war ich so böse.', next: 'kFeel' },
-    kFeel: { type: 'feel', who: 'Ritter Kato', opts: ['traurig', 'froh', 'wuetend'], ans: 'traurig', scene: 'arena', cast: () => [...all(), KATO({ mood: 'sad' })], why: 'Er schnieft, weil er nicht lesen kann.', next: 'kVerdict' },
+    kWin: { scene: 'arena', cast: () => [...cheer(), KATO({ mood: 'sad' })], say: 'Ritter Katos böser Zauber ist verflogen. Er setzt sich hin und schnieft: Ich hatte Angst, dass du jetzt lieber mit allen anderen spielst als mit mir. Darum war ich wieder so frech.', next: 'kFeel' },
+    kFeel: { type: 'feel', who: 'Ritter Kato', opts: ['traurig', 'froh', 'wuetend'], ans: 'traurig', scene: 'arena', cast: () => [...all(), KATO({ mood: 'sad' })], why: 'Er schnieft, weil er Angst hatte, allein zu sein.', next: 'kVerdict' },
     kVerdict: {
-      scene: 'arena', cast: () => [...all(), KATO({ mood: 'sad' })], say: 'Was machst du jetzt mit Ritter Kato? Muss er zuerst den Burghof fegen? Oder bringst du ihm gleich das Lesen bei?',
+      scene: 'arena', cast: () => [...all(), KATO({ mood: 'sad' })], say: 'Was machst du jetzt mit Ritter Kato? Muss er zuerst den Burghof fegen? Oder lädst du ihn gleich zum Spielen ein?',
       choices: () => [
         { label: 'Burghof fegen', art: fig('kato', { mood: 'sad', item: 'broom' }, '-165 -380 270 390'), set: { ending: 'broom' }, next: 'kBroom' },
-        { label: 'Lesen beibringen', art: fig('kato', { mood: 'nice', item: 'book' }, '-125 -380 245 390'), set: { ending: 'friend' }, next: 'kTeach' }]
+        { label: 'Zum Spielen einladen', art: fig('kato', { mood: 'nice', item: 'book' }, '-125 -380 245 390'), set: { ending: 'friend' }, next: 'kTeach' }]
     },
-    kTeach: { scene: 'arena', cast: () => [...all(), KATO({ mood: 'nice', item: 'book' })], say: 'Du setzt dich neben Kato und zeigst ihm die Buchstaben. Hilf Kato, sein allererstes Wort zu lesen!', tasks: ['read'], base: 1, fixed: true, next: 'kFeast' },
-    kBroom: { scene: 'yard', cast: () => [...all(), KATO({ mood: 'nice', item: 'broom' })], say: 'Ritter Kato sagt: Entschuldigung! Dann fegt er den ganzen Burghof blitzblank. Danach fragt er ganz leise: Bringst du mir jetzt das Lesen bei?', next: 'kFeast' },
+    kTeach: { scene: 'arena', cast: () => [...all(), KATO({ mood: 'nice', item: 'book' })], say: 'Ihr setzt euch zusammen und spielt ein Lese-Spiel. Lies das Wort, dann ist Kato wieder fröhlich!', tasks: ['read'], base: 1, fixed: true, next: 'kFeast' },
+    kBroom: { scene: 'yard', cast: () => [...all(), KATO({ mood: 'nice', item: 'broom' })], say: 'Ritter Kato sagt: Entschuldigung! Dann fegt er den ganzen Burghof blitzblank. Danach fragt er ganz leise: Spielst du jetzt wieder mit mir?', next: 'kFeast' },
     kFeast: {
       scene: 'feast', cast: () => [MX({ pose: 'cheer' }), ...PET({ pose: 'cheer' }), ['eren', 560, 618, .85, { pose: 'cheer' }, false, 'eren'], ['kato', 1080, 622, .9, { mood: 'nice', item: 'party' }, false, 'gen'], ['hexe', 700, 612, .55, { mood: 'happy' }, false, 'h'], ['oger', 860, 622, .32, { mood: 'happy' }, false, 'o'], ['greif', 960, 330, .5, { mood: 'happy' }, true, 'g']],
-      say: 'Am Abend feiern alle ein riesiges Fest im Buchstabenland! Die Hexe Wanda tanzt, der kleine Oger Olaf futtert Kuchen, der Greif Gustav fliegt Loopings, und Ritter Kato liest allen sein erstes Buch vor.', next: 'kGold'
+      say: 'Am Abend feiern alle ein riesiges Fest im Buchstabenland! Die Hexe Wanda tanzt, der kleine Oger Olaf futtert Kuchen, der Greif Gustav fliegt Loopings, und Ritter Kato liest allen eine lustige Geschichte vor.', next: 'kGold'
     },
     kGold: { type: 'item', kind: 'helm', id: 'gold', also: ['sword', 'gold'], scene: 'feast', cast: () => cheer(), say: 'Der König schenkt dir den goldenen Helm und das goldene Schwert. Du bist der tapferste Ritter im ganzen Land!', next: 'kEnd' },
     kEnd: { type: 'end', camp: 'kato', scene: 'feast', cast: () => cheer(), say: 'Hurra! Das ganze Buchstabenland ist wieder bunt, und alle sind Freunde. Ritter Maxi, du hast es geschafft!' }

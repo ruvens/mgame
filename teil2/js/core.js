@@ -68,15 +68,15 @@ window.G = {};
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ? Object.assign(structuredClone(d), v) : structuredClone(d); } catch { return structuredClone(d); } };
   const store = G.store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
   const DEF = G.DEF = { mic: true, strict: 'loose', voice: true, engine: 'auto', rate: 0.9, len: 1, diff: 'auto', nap: true, letters: 'ABDEFHILMNOPRSTU'.split('') };
-  const O = G.O = load('maxi-opts', DEF);
-  G.ST = load('maxi-stats', {});
+  const O = G.O = load('maxi2-opts', DEF);
+  G.ST = load('maxi2-stats', {});
   const PDEF = { intro: false, pet: null, done: {}, items: { helm: ['silber'], sword: ['silber'], shield: ['blau'] }, eq: { helm: 'silber', sword: 'silber', shield: 'blau' }, stickers: [], gems: 0, lv: {}, hist: {}, certs: {}, seen: {}, session: { t0: 0, last: 0 } };
-  G.P = load('maxi-progress', PDEF);
-  G.saveP = () => store('maxi-progress', G.P);
-  G.resetP = () => { G.P = structuredClone(PDEF); G.saveP(); store('maxi-save', null); };
+  G.P = load('maxi2-progress', PDEF);
+  G.saveP = () => store('maxi2-progress', G.P);
+  G.resetP = () => { G.P = structuredClone(PDEF); G.saveP(); store('maxi2-save', null); };
   G.fresh = (camp, node) => ({ camp, node, ti: 0, meter: null, meterMax: 5, boost: 0, mid: null, eren: false, found: [], gems: 0, last: [], choice: {}, t0: Date.now() });
   G.S = G.fresh('prolog', 'p1');
-  G.save = () => store('maxi-save', G.S);
+  G.save = () => store('maxi2-save', G.S);
 
   /* ---------- Stimme ----------
      Es spricht immer nur EINE deutsche Stimme. Welche, wird einmal festgelegt
@@ -109,7 +109,7 @@ window.G = {};
     loadVoices();
     if (deV || !voices.length) return deV;
     deV = voices.find(v => v.name === O.vname) || voices.slice().sort((a, b) => rank(a) - rank(b))[0];
-    if (deV && O.vname !== deV.name) { O.vname = deV.name; store('maxi-opts', O); }
+    if (deV && O.vname !== deV.name) { O.vname = deV.name; store('maxi2-opts', O); }
     return deV;
   }
   const voicesReady = new Promise(res => {
@@ -434,7 +434,7 @@ window.G = {};
     G.P.lv[cat] = l; G.saveP();
     return msg;
   };
-  G.stat = (key, ok) => { const s = G.ST[key] || (G.ST[key] = { ok: 0, bad: 0 }); ok ? s.ok++ : s.bad++; store('maxi-stats', G.ST); };
+  G.stat = (key, ok) => { const s = G.ST[key] || (G.ST[key] = { ok: 0, bad: 0 }); ok ? s.ok++ : s.bad++; store('maxi2-stats', G.ST); };
 
   /* ---------- Lob, Trost, Tipps (jede Zeile beginnt deutsch) ---------- */
   const PRAISE = () => [
