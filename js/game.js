@@ -781,6 +781,10 @@
   $('bParents').onclick = $('bGear').onclick = () => { renderParents(); $('parents').hidden = false; };
   $('bStart').onclick = () => { unlockSpeech(); sfx('tap'); newGame(); };
   $('bResume').onclick = () => { unlockSpeech(); sfx('tap'); resume(); };
+  // Knopf zu Teil 2: auf der Webseite der Ordner teil2/, in Claude das eigene Artefakt
+  if (window.claude) { $('bPart2').href = 'https://claude.ai/artifact/Wcqa35fL2HbcT9cHRou2ZA'; $('bPart2').target = '_blank'; $('bPart2').rel = 'noopener'; }
+  $('bPart2').insertAdjacentHTML('afterbegin', A.icon.magic + ' ');
+  $('bPart2').onclick = () => { sfx('tap'); stopSpeech(); };
   $('bHome').onclick = () => showStart();
   $('bSay').onclick = () => { if (lastSay) say(lastSay); };
 
