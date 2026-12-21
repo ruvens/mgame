@@ -55,6 +55,10 @@
   };
   // Helm-Kuppel (hinter dem Gesicht)
   function helmBack(id) {
+    if (id === 'eren') return `<circle cx="4" cy="-198" r="48" fill="url(#g2Bronze)"/>
+    <path d="M30,-236 a48,48 0 0 1 18,44 l-8,0 a40,40 0 0 0 -16,-38z" fill="#000" opacity=".15"/>
+    <path d="M4,-246 C-26,-262 -46,-286 -30,-304 C-16,-284 6,-276 20,-260" fill="#3f7fd6"/>
+    <path d="M4,-246 C-14,-258 -30,-276 -30,-304 C-40,-290 -32,-262 4,-246Z" fill="#24508e"/>`;
     const h = HELM[id] || HELM.silber;
     let x = '';
     if (id === 'blubber') return `<circle cx="10" cy="-196" r="54" fill="#bfeaf8" opacity=".35"/>
@@ -78,7 +82,7 @@
     if (id !== 'gold' && id !== 'stern' && id !== 'hoerner' && id !== 'roemer') x += `<path d="M4,-246 C-30,-270 -40,-300 -20,-312 C-10,-290 10,-280 22,-262" fill="${h.plume[0]}"/><path d="M4,-246 C-14,-262 -22,-282 -20,-312 C-30,-300 -30,-270 4,-246Z" fill="${h.plume[1]}"/>`;
     return x;
   }
-  const helmRim = id => id === 'blubber'
+  const helmRim = id => id === 'eren' ? `<path d="M-20,-196 a34,36 0 0 1 64,0" fill="none" stroke="#6e4219" stroke-width="6"/>` : id === 'blubber'
     ? `<circle cx="10" cy="-196" r="54" fill="url(#g2Glass)" stroke="#9ad8ee" stroke-width="3" opacity=".75"/>
       <path d="M-24,-224 a42,44 0 0 1 30,-22" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="-30" cy="-206" r="4" fill="#fff" opacity=".85"/>
       <path d="M38,-160 a44,44 0 0 0 18,-22" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
@@ -135,6 +139,8 @@
       <path d="M-2,20 l-12,-6 M0,8 l-12,-7 M4,-4 l-10,-8 M8,12 l10,-4 M10,0 l10,-6" stroke="#d08a12" stroke-width="2"/>`;
     if (id === 'regenbogen') return `<g clip-path="url(#g2ShieldClip)">${['#e2433b', '#f7a823', '#ffd23f', '#5cb85c', '#4f86d6', '#8a4bb0'].map((c, i) => `<rect x="-40" y="${-42 + i * 16}" width="80" height="17" fill="${c}"/>`).join('')}
       <path d="M-34,-40 h68 v20 h-68z" fill="#fff" opacity=".18"/></g><path d="${SHIELD}" fill="none" stroke="url(#gGold)" stroke-width="6"/>`;
+    if (id === 'eren') return `<path d="${SHIELD}" fill="url(#g2Red)" stroke="url(#gGold)" stroke-width="6"/>
+      <text x="0" y="12" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="44" fill="#ffe58a">E</text>`;
     if (id === 'rot') return `<path d="${SHIELD}" fill="url(#g2Red)" stroke="url(#gGold)" stroke-width="6"/>
       <circle cx="0" cy="2" r="22" fill="#d08a12"/>${Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return `<circle cx="${(Math.cos(a) * 20).toFixed(1)}" cy="${(2 + Math.sin(a) * 20).toFixed(1)}" r="7" fill="#e8a020"/>`; }).join('')}
       <circle cx="0" cy="2" r="14" fill="#ffd56b"/><circle cx="-5" cy="-1" r="2" fill="#5a3a10"/><circle cx="5" cy="-1" r="2" fill="#5a3a10"/><path d="M-3,5 h6 l-3,3z" fill="#7a3a1a"/><path d="M-5,10 q5,4 10,0" stroke="#7a3a1a" stroke-width="2" fill="none"/>`;
@@ -191,10 +197,11 @@
   /* ---------- Ritter Eren ---------- */
   F.eren = (o = {}) => {
     const sw = o.pose === 'cheer' ? -30 : o.pose === 'attack' ? 55 : 0;
+    const eq = Object.assign({ helm: 'eren', sword: 'silber', shield: 'eren', cape: null }, o.eq || window.G?.P?.ereneq || {});
     return `
     <ellipse cx="0" cy="0" rx="70" ry="12" fill="#000" opacity=".2"/>
-    <path d="M-36,-150 C-72,-110 -84,-40 -68,-6 L20,-6 C14,-60 14,-120 24,-150Z" fill="url(#g2GreenCape)"/>
-    <path d="M-36,-150 C-56,-110 -62,-60 -58,-6 L-68,-6 C-84,-40 -72,-110 -36,-150Z" fill="#a6e08a" opacity=".45"/>
+    ${eq.cape ? cape(eq.cape) : `<path d="M-36,-150 C-72,-110 -84,-40 -68,-6 L20,-6 C14,-60 14,-120 24,-150Z" fill="url(#g2GreenCape)"/>
+    <path d="M-36,-150 C-56,-110 -62,-60 -58,-6 L-68,-6 C-84,-40 -72,-110 -36,-150Z" fill="#a6e08a" opacity=".45"/>`}
     <rect x="-30" y="-72" width="24" height="62" rx="9" fill="url(#g2Bronze)"/>
     <rect x="6" y="-72" width="24" height="62" rx="9" fill="url(#g2Bronze)"/>
     <path d="M-36,-16 h32 v10 q0,6 -6,6 h-30 q-6,0 -4,-8z" fill="#4a2e18"/>
@@ -206,17 +213,13 @@
     <g transform="rotate(${sw} 34 -138)">
       <path d="M30,-146 q24,4 30,30" stroke="url(#g2Bronze)" stroke-width="20" fill="none" stroke-linecap="round"/>
       <circle cx="62" cy="-112" r="11" fill="#b9783a"/>
-      ${blade('silber')}
+      ${blade(eq.sword)}
     </g>
-    <g transform="translate(-44,-104)"><path d="${SHIELD}" fill="url(#g2Red)" stroke="url(#gGold)" stroke-width="6"/>
-      <text x="0" y="12" text-anchor="middle" font-family="Andika, sans-serif" font-weight="700" font-size="44" fill="#ffe58a">E</text></g>
-    <circle cx="4" cy="-198" r="48" fill="url(#g2Bronze)"/>
-    <path d="M30,-236 a48,48 0 0 1 18,44 l-8,0 a40,40 0 0 0 -16,-38z" fill="#000" opacity=".15"/>
-    <path d="M4,-246 C-26,-262 -46,-286 -30,-304 C-16,-284 6,-276 20,-260" fill="#3f7fd6"/>
-    <path d="M4,-246 C-14,-258 -30,-276 -30,-304 C-40,-290 -32,-262 4,-246Z" fill="#24508e"/>
+    <g transform="translate(-44,-104)">${shieldArt(eq.shield, 'E')}</g>
+    ${helmBack(eq.helm)}
     <ellipse cx="12" cy="-192" rx="31" ry="33" fill="#e8b48a"/>
     <path d="M-18,-206 q6,-22 30,-20 q22,-2 30,16 q-10,-8 -18,-6 q-4,-8 -14,-4 q-12,-4 -28,14z" fill="#2a1a12"/>
-    <path d="M-20,-196 a34,36 0 0 1 64,0" fill="none" stroke="#6e4219" stroke-width="6"/>
+    ${helmRim(eq.helm)}
     <path d="M-4,-202 l10,-3 M18,-205 l10,3" stroke="#2a1a12" stroke-width="3" stroke-linecap="round"/>
     <ellipse cx="2" cy="-190" rx="5" ry="6" fill="#2a1c10"/><ellipse cx="24" cy="-190" rx="5" ry="6" fill="#2a1c10"/>
     <circle cx="4" cy="-192" r="1.8" fill="#fff"/><circle cx="26" cy="-192" r="1.8" fill="#fff"/>
@@ -628,12 +631,12 @@
   };
 
   /* ---------- Rüstkammer-Symbole ---------- */
-  A.item = (kind, id) => {
+  A.item = (kind, id, letter = 'M') => {
     let inner = '';
     if (kind === 'helm') inner = `<g transform="translate(48,176) scale(.55)">${helmBack(id)}<ellipse cx="12" cy="-192" rx="31" ry="33" fill="#2a2030"/>${helmRim(id)}</g>`;
     else if (kind === 'sword') inner = `<g transform="translate(16,98) rotate(28) scale(.58) translate(-62,112) translate(0,-6)">${blade(id)}</g>`;
     else if (kind === 'cape') inner = `<g transform="translate(50,94) scale(.5)">${cape(id, 1.05)}<path d="M-40,-152 Q0,-136 42,-152" stroke="${(CAPE[id] || CAPE.rot)[2]}" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="-34" cy="-150" r="9" fill="url(#gGold)" stroke="#a86a0a" stroke-width="2"/><circle cx="36" cy="-150" r="9" fill="url(#gGold)" stroke="#a86a0a" stroke-width="2"/></g>`;
-    else inner = `<g transform="translate(50,${id === 'roemer' ? 44 : 46}) scale(${id === 'roemer' ? .8 : id === 'runen' ? .88 : .95})">${shieldArt(id, 'M')}</g>`;
+    else inner = `<g transform="translate(50,${id === 'roemer' ? 44 : 46}) scale(${id === 'roemer' ? .8 : id === 'runen' ? .88 : .95})">${shieldArt(id, letter)}</g>`;
     return wrap('0 0 100 100', `<ellipse cx="50" cy="92" rx="30" ry="5" fill="#000" opacity=".15"/>${inner}`);
   };
 

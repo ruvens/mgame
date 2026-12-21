@@ -60,6 +60,7 @@ window.G = {};
   G.SHOP = { 'cape:blau': 8, 'cape:gruen': 8, 'cape:stern': 15 };
   G.REGIONS = { meer: 'Perlenmeer', wiking: 'Eisfjord', rom: 'Rompolis', turm: 'Schattenturm' };
   // Annis Ausrüstung: ihr Hut und ein Umhang
+  G.EREN_OWN = { helm: { eren: 'Bronzehelm mit Feder' }, shield: { eren: 'E-Schild' } };
   G.ANNI_HATS = { kapitaen: 'Kapitänshut', blubber: 'Blubberhelm', hoerner: 'Hörnerhelm', roemer: 'Römerhelm' };
 
   const cap = G.cap = w => w[0].toUpperCase() + w.slice(1).toLowerCase();   // HAUS → Haus, rot → Rot
@@ -80,7 +81,7 @@ window.G = {};
   const PDEF = {
     intro: false, pet: null, michi: null, anni: false, done: {},
     items: { helm: ['silber', 'stern', 'drache', 'gold'], sword: ['silber', 'kristall', 'feuer', 'gold'], shield: ['blau', 'feder', 'regenbogen', 'rot'], cape: [] },
-    eq: { helm: 'gold', sword: 'gold', shield: 'rot', cape: null }, annieq: { helm: 'kapitaen', cape: null },
+    eq: { helm: 'gold', sword: 'gold', shield: 'rot', cape: null }, annieq: { helm: 'kapitaen', cape: null }, ereneq: { helm: 'eren', sword: 'silber', shield: 'eren', cape: null },
     stickers: [], gems: 0, coins: 0, lost: 0, streak: 0, lv: {}, hist: {}, certs: {}, seen: {}, session: { t0: 0, last: 0 }
   };
   G.P = load('maxi3-progress', PDEF);
@@ -402,7 +403,7 @@ window.G = {};
     if (p === 'dragon') return [['dragon', 260, 615, .95, o, false, 'pet']];
     return [];
   };
-  G.EREN = (o = {}) => G.S.eren ? [['eren', 590, 618, .88, o, false, 'eren']] : [];
+  G.EREN = (o = {}) => G.S.eren ? [['eren', 590, 618, .88, Object.assign({ eq: G.P.ereneq }, o), false, 'eren']] : [];
   // Michi, Maxis kleiner Bruder – als Wichtel oder als Engelchen
   G.MICHI = (o = {}) => G.P.michi ? [['michi', 345, 642, .8, Object.assign({ kind: G.P.michi }, o), false, 'michi']] : [];
   // Ritterin Anni (ab dem Perlenmeer dabei)

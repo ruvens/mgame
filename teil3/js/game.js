@@ -466,46 +466,58 @@
     armWho = 'maxi';
     renderArmory();
     showOnly('armory');
-    const t = 'Das ist deine Rüstkammer. Tippe auf einen Helm, ein Schwert, einen Schild oder einen Umhang. Beim Schmied gibt es neue Umhänge für Goldtaler.';
+    const t = 'Das ist deine Rüstkammer. Tippe auf einen Helm, ein Schwert, einen Schild oder einen Umhang. Oben kannst du auch Ritter Eren anziehen. Beim Schmied gibt es neue Umhänge für Goldtaler.';
     $('armory').dataset.say = t; say(t);
   }
   const shopPrice = (k, id) => G.SHOP[k + ':' + id];
+  // Wer wird angezogen? Maxi, Ritter Eren oder (sobald sie dabei ist) Ritterin Anni
+  const WHO = {
+    maxi: { name: 'Ritter Maxi', fig: 'maxi', eq: () => G.P.eq, kinds: ['helm', 'sword', 'shield', 'cape'], intro: 'Hier ziehst du Ritter Maxi an.' },
+    eren: { name: 'Ritter Eren', fig: 'eren', eq: () => G.P.ereneq, kinds: ['helm', 'sword', 'shield', 'cape'], intro: 'Hier kannst du Ritter Eren anziehen. Er darf alles tragen, was du gefunden hast!' },
+    anni: { name: 'Anni', fig: 'anni', eq: () => G.P.annieq, kinds: ['helm', 'cape'], intro: 'Hier kannst du Anni anziehen: einen Hut oder Helm und einen Umhang.' }
+  };
+  function armIds(who, k) {
+    if (who === 'anni' && k === 'helm') return Object.keys(G.ANNI_HATS);
+    const own = who === 'eren' ? Object.keys(G.EREN_OWN[k] || {}) : [];
+    return [...own, ...Object.keys(G.ITEMS[k])];
+  }
+  const armName = (k, id) => (G.EREN_OWN[k] || {})[id] || G.ITEMS[k][id] || G.ANNI_HATS[id];
+  const armOwn = (who, k, id) => !id || (who === 'anni' && k === 'helm' && id === 'kapitaen') || (who === 'eren' && !!(G.EREN_OWN[k] || {})[id]) || (G.P.items[k] || []).includes(id);
   function renderArmory() {
-    const anni = armWho === 'anni';
-    const eq = anni ? G.P.annieq : G.P.eq;
-    $('armMaxi').innerHTML = (G.P.anni ? `<div class="whoTabs"><button class="btn small${anni ? '' : ' on'}" data-who="maxi">Maxi</button><button class="btn small${anni ? ' on' : ''}" data-who="anni">Anni</button></div>` : '')
-      + A.figure(anni ? 'anni' : 'maxi', { pose: 'cheer', eq }, '-160 -360 320 370')
+    if (armWho === 'anni' && !G.P.anni) armWho = 'maxi';
+    const W = WHO[armWho], eq = W.eq(), anni = armWho === 'anni';
+    if (!G.P.ereneq) G.P.ereneq = { helm: 'eren', sword: 'silber', shield: 'eren', cape: null };
+    const tabs = ['maxi', 'eren', ...(G.P.anni ? ['anni'] : [])];
+    $('armMaxi').innerHTML = `<div class="whoTabs">${tabs.map(w => `<button class="btn small${w === armWho ? ' on' : ''}" data-who="${w}">${{ maxi: 'Maxi', eren: 'Eren', anni: 'Anni' }[w]}</button>`).join('')}</div>`
+      + A.figure(W.fig, { pose: 'cheer', eq }, '-160 -360 320 370')
       + `<p class="gemLine"><span class="ico">${A.icon.coin || A.icon.gem}</span> <b>${G.P.coins}</b> Goldtaler</p>`;
-    $('armMaxi').querySelectorAll('[data-who]').forEach(b => b.onclick = () => { sfx('tap'); armWho = b.dataset.who; renderArmory(); say(armWho === 'anni' ? 'Hier kannst du Anni anziehen: einen Hut oder Helm und einen Umhang.' : 'Hier ziehst du Ritter Maxi an.'); });
-    const kinds = anni ? ['helm', 'cape'] : ['helm', 'sword', 'shield', 'cape'];
-    $('armRows').innerHTML = kinds.map(k => {
-      let ids = Object.keys(G.ITEMS[k]);
-      if (anni && k === 'helm') ids = Object.keys(G.ANNI_HATS);
+    $('armMaxi').querySelectorAll('[data-who]').forEach(b => b.onclick = () => { sfx('tap'); armWho = b.dataset.who; renderArmory(); say(WHO[armWho].intro); });
+    $('armRows').innerHTML = W.kinds.map(k => {
       const none = k === 'cape' ? `<button class="armItem${eq.cape ? '' : ' on'}" data-k="cape" data-id="" aria-label="ohne Umhang"><b class="none">–</b></button>` : '';
-      return `<div class="armRow"><h3>${anni && k === 'helm' ? 'Hüte und Helme' : KIND_NAME[k]}${k === 'cape' ? ` <small class="smith">${A.icon.anvil || ''} beim Schmied</small>` : ''}</h3><div class="armItems">${none}${ids.map(id => {
-        const own = (anni && k === 'helm') ? (id === 'kapitaen' || G.P.items.helm.includes(id)) : (G.P.items[k] || []).includes(id);
+      return `<div class="armRow"><h3>${anni && k === 'helm' ? 'Hüte und Helme' : KIND_NAME[k]}${k === 'cape' ? ` <small class="smith">${A.icon.anvil || ''} beim Schmied</small>` : ''}</h3><div class="armItems">${none}${armIds(armWho, k).map(id => {
+        const own = armOwn(armWho, k, id);
         const on = eq[k] === id, price = !anni && shopPrice(k, id);
-        const art = (anni && k === 'helm' && id === 'kapitaen') ? A.figure('anni', { eq: { helm: 'kapitaen' } }, '-50 -302 140 100') : A.item(k, id);
-        return `<button class="armItem${own ? '' : ' locked'}${on ? ' on' : ''}${!own && price ? ' shop' : ''}" data-k="${k}" data-id="${id}" aria-label="${own ? (G.ITEMS[k][id] || G.ANNI_HATS[id]) : 'noch nicht gefunden'}">${art}${own ? '' : price ? `<span class="price">${A.icon.coin || ''}${price}</span>` : '<b>?</b>'}</button>`;
+        const art = (anni && k === 'helm' && id === 'kapitaen') ? A.figure('anni', { eq: { helm: 'kapitaen' } }, '-50 -302 140 100') : A.item(k, id, armWho === 'eren' ? 'E' : 'M');
+        return `<button class="armItem${own ? '' : ' locked'}${on ? ' on' : ''}${!own && price ? ' shop' : ''}${(G.EREN_OWN[k] || {})[id] ? ' erenOwn' : ''}" data-k="${k}" data-id="${id}" aria-label="${own ? armName(k, id) : 'noch nicht gefunden'}">${art}${own ? '' : price ? `<span class="price">${A.icon.coin || ''}${price}</span>` : '<b>?</b>'}</button>`;
       }).join('')}</div></div>`;
     }).join('');
     $('armRows').querySelectorAll('.armItem').forEach(b => b.onclick = () => {
       const k = b.dataset.k, id = b.dataset.id || null;
-      const name = id ? (G.ITEMS[k][id] || G.ANNI_HATS[id]) : '';
-      const own = !id || (anni && k === 'helm' ? (id === 'kapitaen' || G.P.items.helm.includes(id)) : (G.P.items[k] || []).includes(id));
-      if (!own) {
+      const name = id ? armName(k, id) : '';
+      if (!armOwn(armWho, k, id)) {
         const price = !anni && shopPrice(k, id);
-        if (!price) { sfx('tap'); return say(anni ? 'Den Helm findet Maxi noch auf der Reise. Dann darf Anni ihn auch tragen!' : 'Den findest du noch auf deiner Reise. Halte gut Ausschau!'); }
+        if (!price) { sfx('tap'); return say(anni ? 'Den Helm findet Maxi noch auf der Reise. Dann darf Anni ihn auch tragen!' : armWho === 'eren' ? 'Den findet Maxi noch auf der Reise. Dann darf Eren ihn auch tragen!' : 'Den findest du noch auf deiner Reise. Halte gut Ausschau!'); }
         if (G.P.coins < price) { sfx('tap'); return say(`Der Schmied sagt: «schmied|Der ${name} kostet ${G.zw(price)} Goldtaler. Du hast ${G.zw(G.P.coins)}. Sammle noch ein paar Taler bei den Rätseln!»`); }
-        G.P.coins -= price; addItem(k, id); G.P.eq[k] = id; G.saveP(); G.hud();
+        G.P.coins -= price; addItem(k, id); eq[k] = id; G.saveP(); G.hud();
         sfx('anvil'); setTimeout(() => sfx('ok'), 300);
         renderArmory();
-        return say(`Kling, klang! Der Schmied macht dir den ${name}. Er kostet ${G.zw(price)} Goldtaler. Sieht toll aus!`);
+        return say(`Kling, klang! Der Schmied macht ${armWho === 'eren' ? 'für Eren ' : 'dir '}den ${name}. Er kostet ${G.zw(price)} Goldtaler. Sieht toll aus!`);
       }
       eq[k] = id; G.saveP(); sfx('ok');
       renderArmory();
       $('armMaxi').classList.remove('pop'); void $('armMaxi').offsetWidth; $('armMaxi').classList.add('pop');
-      say(!id ? `${anni ? 'Anni' : 'Ritter Maxi'} trägt jetzt keinen Umhang.` : `${anni ? 'Anni' : 'Ritter Maxi'} trägt jetzt ${k === 'helm' && anni && id === 'kapitaen' ? 'den Kapitänshut' : `${ITEM_ACC[k]} ${name}`}. Sehr schick!`);
+      const t = !id ? `${W.name} trägt jetzt keinen Umhang.` : `${W.name} trägt jetzt ${k === 'helm' && anni && id === 'kapitaen' ? 'den Kapitänshut' : `${ITEM_ACC[k]} ${name}`}. Sehr schick!`;
+      say(armWho === 'eren' && id ? `${t} Eren ruft: «eren|${pick(['Wow, danke, Maxi! Jetzt sehen wir beide super aus!', 'Cool! Damit bin ich der schickste Ritter!', 'Juhu! Das gefällt mir!', 'Passt wie angegossen!'])}»` : t);
     });
   }
 
