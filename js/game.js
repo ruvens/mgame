@@ -788,6 +788,9 @@
   if (window.claude) { $('bPart3').href = 'https://claude.ai/artifact/Lr4u7YzF1ifq3kowLh4M1q'; $('bPart3').target = '_blank'; $('bPart3').rel = 'noopener'; }
   $('bPart3').insertAdjacentHTML('afterbegin', A.icon.magic + ' ');
   $('bPart3').onclick = () => { sfx('tap'); stopSpeech(); };
+  if (window.claude) { $('bPart4').href = 'https://claude.ai/artifact/CNw388opxTHnX7QHYHk5DU'; $('bPart4').target = '_blank'; $('bPart4').rel = 'noopener'; }
+  $('bPart4').insertAdjacentHTML('afterbegin', A.icon.magic + ' ');
+  $('bPart4').onclick = () => { sfx('tap'); stopSpeech(); };
   $('bHome').onclick = () => showStart();
   $('bSay').onclick = () => { if (lastSay) say(lastSay); };
 

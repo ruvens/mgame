@@ -18,3 +18,5 @@ Rüstkammer, Sticker-Album und Rätsel zu Buchstaben, Zahlen, Mustern und Reimen
 **Teil 3: Der Babadook und der Immer-was-los-Zauber** liegt im Ordner `teil3/` (eigener Spielstand): Reise ins Perlenmeer,
 in den Eisfjord und nach Rompolis, Mathe bis 100, neue Lese-Spiele und Puzzles, Goldtaler und ein Schmied, Ritterin Anni
 und ein Finale mit einer echten Langeweile-Pause.
+
+**Teil 4: Die Geister-Weihnacht** liegt im Ordner `teil4/` (eigener Spielstand): eine gruselig-süße Weihnachtsgeschichte. Ein Geistersturm hat die Geschenke vom Weihnachtsmann, das Rentier Komet und den Weihnachtsstern ins Geisterland geweht. Maxi reist mit Eren, Anni, Michi und allen drei Tieren zur Geisterburg (Rasselrudi), in den Geistertempel (Flacker) und zur Burg vom Geisterkönig Huhubert. Zum Schluss fliegt der Schlitten, und alle Freunde aus allen Teilen feiern zusammen Weihnachten.
