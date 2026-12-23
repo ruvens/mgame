@@ -443,3 +443,7 @@ h3{font-size:22px;margin-top:16px}
 .sfx.snow{background:radial-gradient(circle at 10% 10%,#fff 0 3px,transparent 4px),radial-gradient(circle at 30% 25%,#fff 0 4px,transparent 5px),radial-gradient(circle at 52% 8%,#fff 0 3px,transparent 4px),radial-gradient(circle at 70% 30%,#fff 0 5px,transparent 6px),radial-gradient(circle at 88% 15%,#fff 0 3px,transparent 4px),radial-gradient(circle at 42% 40%,#fff 0 3px,transparent 4px),radial-gradient(circle at 18% 45%,#fff 0 4px,transparent 5px),radial-gradient(circle at 80% 50%,#fff 0 3px,transparent 4px);animation:snowFall 2.6s linear forwards}
 @keyframes snowFall{from{transform:translateY(-30%);opacity:0}20%{opacity:1}to{transform:translateY(40%);opacity:0}}
 .sfx.candles{background:radial-gradient(circle at 25% 60%,#ffd36b88,transparent 18%),radial-gradient(circle at 50% 50%,#ffe9a088,transparent 22%),radial-gradient(circle at 75% 60%,#ffd36b88,transparent 18%);animation:rain 2.6s ease forwards}
+
+/* Knöpfe zu den anderen Teilen */
+.partNav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 2px}
+.partNav .btn{text-decoration:none}

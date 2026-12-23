@@ -41,6 +41,11 @@
     <h1>Ritter Maxi<br><small>Teil 4: Die Geister-Weihnacht</small></h1>
     <p id="startTxt">Ein Geistersturm hat die Geschenke vom Weihnachtsmann ins Geisterland geweht! Hol die drei Stücke vom Weihnachtsstern zurück, finde das Rentier Komet und rette Weihnachten.</p>
     <button id="bStart" class="btn big gold playBtn"></button>
+    <nav class="partNav" aria-label="Andere Teile">
+      <a class="btn red small" data-art="BUVksTma4jqBPGdug4mKmE" href="../index.html">Teil 1: Der Buchstaben-Dieb</a>
+      <a class="btn red small" data-art="Wcqa35fL2HbcT9cHRou2ZA" href="../teil2/index.html">Teil 2: Die Generäle</a>
+      <a class="btn red small" data-art="Lr4u7YzF1ifq3kowLh4M1q" href="../teil3/index.html">Teil 3: Der Babadook</a>
+    </nav>
     <button id="bParents" class="link">Für Eltern: Einstellungen und Tipps</button>
   </div>
 </div>
@@ -134,5 +139,7 @@
 <script src="js/puzzles.js"></script>
 <script src="js/story.js"></script>
 <script src="js/game.js"></script>
+<script>/* Im Artefakt führen die Teile-Knöpfe zu den anderen Artefakten */
+if (window.claude) document.querySelectorAll('.partNav a').forEach(a => { a.href = 'https://claude.ai/artifact/' + a.dataset.art; a.target = '_blank'; a.rel = 'noopener'; });</script>
 </body>
 </html>

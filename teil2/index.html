@@ -39,6 +39,11 @@
     <h1>Ritter Maxi<br><small>Teil 2: Die Generäle</small></h1>
     <p id="startTxt">Ritter Kato ist wieder frech! Er und seine Generäle haben alle Farben, Edelsteine und Sterne gestohlen. Nur du kannst sie zurückholen!</p>
     <button id="bStart" class="btn big gold playBtn"></button>
+    <nav class="partNav" aria-label="Andere Teile">
+      <a class="btn red small" data-art="BUVksTma4jqBPGdug4mKmE" href="../index.html">Teil 1: Der Buchstaben-Dieb</a>
+      <a class="btn red small" data-art="Lr4u7YzF1ifq3kowLh4M1q" href="../teil3/index.html">Teil 3: Der Babadook</a>
+      <a class="btn red small" data-art="CNw388opxTHnX7QHYHk5DU" href="../teil4/index.html">Teil 4: Geister-Weihnacht</a>
+    </nav>
     <button id="bParents" class="link">Für Eltern: Einstellungen und Tipps</button>
   </div>
 </div>
@@ -124,5 +129,7 @@
 <script src="js/tasks.js"></script>
 <script src="js/story.js"></script>
 <script src="js/game.js"></script>
+<script>/* Im Artefakt führen die Teile-Knöpfe zu den anderen Artefakten */
+if (window.claude) document.querySelectorAll('.partNav a').forEach(a => { a.href = 'https://claude.ai/artifact/' + a.dataset.art; a.target = '_blank'; a.rel = 'noopener'; });</script>
 </body>
 </html>

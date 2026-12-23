@@ -439,3 +439,7 @@ h3{font-size:22px;margin-top:16px}
 .sfx.aurora{background:linear-gradient(170deg,transparent 10%,#5ad1a666 22%,#4a9dff55 30%,#b07ad855 38%,transparent 50%);animation:rain 2.6s ease forwards}
 .sfx.fog{background:radial-gradient(ellipse at 80% 60%,#d8d8e4cc,transparent 55%);animation:rain 2.6s ease forwards}
 .sfx.fountain{background:radial-gradient(circle at 50% 70%,#bfe4f6aa,transparent 30%);animation:rain 2.6s ease forwards}
+
+/* Knöpfe zu den anderen Teilen */
+.partNav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 2px}
+.partNav .btn{text-decoration:none}
